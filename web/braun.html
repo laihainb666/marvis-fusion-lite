@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F4F0">
+<title>MARVIS INSTRUMENT · 博朗工业仪表</title>
+<style>
+:root{--paper:#F5F4F0;--concrete:#E4E1DC;--ink:#191919;--gray:#5C5C5C;--line:#C8C5BE;--signal:#E96A26;--err:#B3261E;--white:#FFFFFF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans CJK SC",sans-serif;font-weight:400;font-size:14px;line-height:1.45;letter-spacing:.1px}
+button,input,select,textarea{font-family:inherit;font-weight:400;color:var(--ink)}
+.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--gray)} .small{font-size:12px} .tiny{font-size:11px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 96px}
+.plate{background:var(--paper);border-bottom:2px solid var(--ink);padding:16px 16px 12px}
+.plate-in{max-width:640px;margin:0 auto}
+.plate-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-size:15px;letter-spacing:1.2px;font-weight:500;display:flex;align-items:center;gap:8px}
+.powerdot{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block;flex:0 0 auto}
+.powerdot.on{background:var(--signal)}
+.powerdot.err{background:var(--err)}
+.plate-sub{font-size:11px;color:var(--gray);margin-top:2px;letter-spacing:.4px}
+.page{display:none}.page.on{display:block}
+.spec-title{font-size:11px;letter-spacing:1.2px;color:var(--gray);margin:24px 0 8px;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase}
+.panel{background:var(--paper);border:1px solid var(--ink);border-radius:2px;margin-bottom:12px}
+.panel.concrete{background:var(--concrete);border-color:var(--concrete)}
+.p-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid var(--line)}
+.p-row:last-child{border-bottom:0}
+.meter{font-family:ui-monospace,Menlo,monospace;font-size:28px;line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.meter-sm{font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.spec-table{width:100%;border-collapse:collapse;font-size:12px}
+.spec-table td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.spec-table tr:last-child td{border-bottom:0}
+.spec-table td:first-child{color:var(--gray);width:38%}
+.spec-table td:last-child{text-align:right;font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.btn{white-space:nowrap;flex-shrink:0;background:var(--paper);border:1px solid var(--ink);border-radius:2px;padding:0 12px;height:40px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink);font-weight:500}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.signal{background:var(--signal);border-color:var(--signal);color:#fff}
+.btn.sm{height:30px;padding:0 8px;font-size:11px;font-weight:400}
+.btn:active{transform:translateY(1px)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.seg button{flex:1;height:36px;background:var(--paper);border:0;border-right:1px solid var(--ink);font-size:12px;cursor:pointer;font-weight:500}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.tog{display:inline-flex;align-items:center;gap:8px;cursor:pointer;flex:0 0 auto}
+.tog-track{width:40px;height:22px;border:1px solid var(--ink);border-radius:2px;background:var(--paper);position:relative;display:inline-block}
+.tog-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--ink);transition:left .08s linear;border-radius:0}
+.tog input{display:none}
+.tog input:checked+.tog-track{background:var(--signal);border-color:var(--signal)}
+.tog input:checked+.tog-track .tog-knob{left:20px;background:#fff}
+.tog-lbl{font-family:ui-monospace,Menlo,monospace;font-size:11px;min-width:22px;font-weight:500}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:var(--white);border:1px solid var(--ink);border-radius:2px;padding:8px 10px;font-size:13px;outline:none}
+input:focus,select:focus,textarea:focus{border-width:2px;padding:7px 9px}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:72px;resize:vertical}
+.badge{font-family:ui-monospace,monospace;font-size:10px;padding:1px 5px;border:1px solid var(--line);color:var(--gray);display:inline-block}
+.badge.ok{border-color:var(--ink);color:var(--ink)}
+.badge.orange{background:var(--signal);border-color:var(--signal);color:#fff}
+.model-row{border-bottom:1px solid var(--line);padding:10px 12px}
+.model-row:last-child{border-bottom:0}
+.chkbox{display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:2px;cursor:pointer;background:var(--paper)}
+.chkbox input{accent-color:var(--signal);margin:0;width:15px;height:15px}
+.chkbox.on{border-color:var(--ink)}
+.log-line{padding:8px 12px;border-bottom:1px solid var(--line);font-size:11px;line-height:1.45}
+.log-top{display:flex;justify-content:space-between;gap:8px;color:var(--gray);font-family:ui-monospace,monospace}
+.bottom-bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--ink);z-index:80;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bottom-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.navbtn{background:var(--paper);border:0;border-right:1px solid var(--ink);height:58px;font-size:12px;font-weight:500;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.navbtn:last-child{border-right:0}
+.navbtn.on{background:var(--ink);color:var(--paper)}
+.navbtn .idx{font-family:ui-monospace,monospace;font-size:10px;opacity:.7}
+.toast-b{position:fixed;left:16px;right:16px;bottom:70px;max-width:560px;margin:0 auto;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:2px;font-size:12px;z-index:200;display:none;border-left:4px solid var(--signal)}
+</style>
+</head>
+<body>
+
+<div class="plate">
+  <div class="plate-in">
+    <div class="plate-top">
+      <div>
+        <div class="brand" style="font-size:13px;letter-spacing:.6px;white-space:nowrap"><span class="powerdot" id="pDot"></span>MV-18800 · MARVIS</div>
+        <div class="plate-sub">本机 OpenAI 兼容网关 · Dieter Rams Edition</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm" onclick="openGuide()">指南</button>
+        <button class="btn sm primary" onclick="openUiSwitcher()">切换 UI</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- 01 仪表 -->
+  <section class="page on" id="pg-0">
+    <div class="spec-title"><span>01 / 运行状态 POWER & STATUS</span><span class="mono" id="clockNow"></span></div>
+    <div class="panel concrete">
+      <div class="p-row" style="border-color:#CFCBC3">
+        <div>
+          <div class="small muted">推理服务状态</div>
+          <div class="meter" id="mState">—</div>
+          <div class="tiny muted" id="mSub" style="margin-top:4px">读取中…</div>
+        </div>
+        <div style="text-align:right">
+          <label class="tog">
+            <span class="tog-lbl" id="powLbl">ON</span>
+            <input type="checkbox" id="powSw" onchange="togglePower(this.checked)">
+            <span class="tog-track"><span class="tog-knob"></span></span>
+          </label>
+        </div>
+      </div>
+      <div class="p-row" style="border-color:#CFCBC3">
+        <div><div class="tiny muted">初始化耗时 BOOT</div><div class="meter-sm" id="mBoot">— ms</div></div>
+        <div><div class="tiny muted">模型总量 MODELS</div><div class="meter-sm" id="mModels">—</div></div>
+        <div><div class="tiny muted">本次请求 REQS</div><div class="meter-sm" id="mReqs">0</div></div>
+      </div>
+      <div class="p-row">
+        <button class="btn primary" style="flex:1" onclick="openAutoLogin('QC')">+ QQ 扫码登录</button>
+        <button class="btn" style="flex:1" onclick="openAutoLogin('WX')">+ 微信扫码登录</button>
+      </div>
+    </div>
+
+    <div class="spec-title"><span>连接参数 SPECIFICATIONS</span><button class="btn sm" onclick="copyText(baseUrl())">复制地址</button></div>
+    <div class="panel">
+      <table class="spec-table">
+        <tr><td>OpenAI Base URL</td><td id="tBase">—</td></tr>
+        <tr><td>API Key</td><td id="tKey">—</td></tr>
+        <tr><td>默认模型</td><td id="tDefModel">—</td></tr>
+        <tr><td>局域网访问</td><td><label class="tog"><span class="tog-lbl" id="lanLbl">OFF</span><input type="checkbox" id="lanSw" onchange="toggleLan(this.checked)"><span class="tog-track"><span class="tog-knob"></span></span></label></td></tr>
+        <tr><td>出票方式</td><td>本地 uskey + qimei36</td></tr>
+        <tr><td>首行策略</td><td id="tFirstLine">—</td></tr>
+      </table>
+    </div>
+
+    <div class="spec-title"><span>马维斯账号池 ACCOUNT POOL</span><span class="mono small" id="poolCount">0</span></div>
+    <div class="panel" id="acctPanel"><div class="p-row muted small">账号读取中…</div></div>
+    <div class="grid2" style="margin-bottom:8px">
+      <button class="btn" onclick="pullPcQuick()">从电脑免扫码同步</button>
+      <button class="btn" onclick="POST('/api/accounts/seed_merge',{}).then(()=>{toast('内置种子已合并');loadAll()})">恢复内置种子号</button>
+    </div>
+  </section>
+
+  <!-- 02 模型 -->
+  <section class="page" id="pg-1">
+    <div class="spec-title"><span>02 / 马维斯全模型 MODEL MATRIX</span><span class="mono" id="mvModelCnt">20 槽位</span></div>
+    <div class="panel concrete" style="padding:12px">
+      <input type="text" id="mq" placeholder="筛选槽位 / 模型名 / 说明…" oninput="renderModels()" style="margin-bottom:8px">
+      <div class="grid2">
+        <button class="btn sm" onclick="bulkModels('native_all')">全部恢复纯原生</button>
+        <button class="btn sm" onclick="bulkModels('all_on')">全部启用入列表</button>
+      </div>
+      <div class="tiny muted" style="margin-top:8px">默认全部纯原生（零改包，走自有首行防 403 策略）。勾选增强项后，只对该模型生效。</div>
+    </div>
+    <div class="panel" id="modelPanel"></div>
+
+    <div class="spec-title"><span>其他反代与 API 来源模型 BROWSE BY SOURCE</span><span class="mono tiny" id="srcCntB"></span></div>
+    <div class="panel" style="padding:12px">
+      <select id="srcSelB" onchange="renderSrcB()" style="margin-bottom:8px"></select>
+      <div id="srcListB" style="max-height:420px;overflow:auto"></div>
+    </div>
+
+    <div class="spec-title"><span>其他车道模型 OTHER LANES</span><button class="btn sm" onclick="toggleGroups()">展开分组</button></div>
+    <div class="panel" id="groupsPanel" style="display:none"></div>
+    <div class="panel" id="laneSummaryPanel"></div>
+  </section>
+
+  <!-- 03 日志 -->
+  <section class="page" id="pg-2">
+    <div class="spec-title"><span>03 / 运行日志 LOG TAPE</span><span class="mono" id="logCountTxt">0 条</span></div>
+    <div class="panel" style="padding:12px">
+      <div class="seg" id="logSeg">
+        <button data-f="ALL" class="on" onclick="setLf('ALL')">全部</button>
+        <button data-f="REQ" onclick="setLf('REQ')">请求</button>
+        <button data-f="WARN" onclick="setLf('WARN')">警告</button>
+        <button data-f="ERR" onclick="setLf('ERR')">错误</button>
+        <button data-f="BOOT" onclick="setLf('BOOT')">启动</button>
+      </div>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px">
+        <label class="tog"><span class="tog-lbl">正文</span><input type="checkbox" id="lbSw" onchange="setLogBodies(this.checked)"><span class="tog-track"><span class="tog-knob"></span></span></label>
+        <div style="display:flex;gap:6px">
+          <a class="btn sm" href="/api/logs/export" target="_blank">导出</a>
+          <button class="btn sm" onclick="POST('/api/logs',{action:'clear'}).then(loadLogs)">清空</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel" id="logPanel"></div>
+  </section>
+
+  <!-- 04 设置 -->
+  <section class="page" id="pg-3">
+    <div class="spec-title"><span>04 / 界面与风控 INTERFACE & POLICY</span></div>
+    <div class="panel" style="padding:12px">
+      <div class="small" style="font-weight:500;margin-bottom:8px">选择界面皮肤（4 套热切换）</div>
+      <div class="seg" style="margin-bottom:6px;flex-wrap:wrap">
+        <button onclick="goUi('marvis')">原版红</button>
+        <button onclick="goUi('classic')">经典控制台</button>
+      </div>
+      <div class="seg">
+        <button style="background:var(--ink);color:#fff" onclick="goUi('braun')">博朗仪表(当前)</button>
+        <button onclick="goUi('terminal')">琥珀终端</button>
+      </div>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="openGuide()">打开完整使用指南（内置离线可读）</button>
+    </div>
+
+    <div class="spec-title"><span>防风控与首行策略 ANTI-RISK</span></div>
+    <div class="panel" style="padding:12px">
+      <div class="small muted">qimei36 设备码模式</div>
+      <div class="seg" style="margin:6px 0 12px">
+        <button id="qmFresh" onclick="saveMvSettings({qimeiMode:'fresh'})">fresh 每请求新码</button>
+        <button id="qmFixed" onclick="saveMvSettings({qimeiMode:'fixed'})">fixed 固定码</button>
+      </div>
+      <div class="small muted">System 首行 403 拦截策略</div>
+      <div class="seg" style="margin:6px 0 12px">
+        <button id="flBlocked" onclick="saveMvSettings({firstLineMode:'blocked'})">blocked 推荐</button>
+        <button id="flAlways" onclick="saveMvSettings({firstLineMode:'always'})">always</button>
+        <button id="flOff" onclick="saveMvSettings({firstLineMode:'off'})">off</button>
+      </div>
+      <div class="p-row" style="padding-left:0;padding-right:0">
+        <span class="small">最小请求间隔 (ms，防 429)</span>
+        <input type="number" id="gapIn" style="width:96px" value="1100">
+      </div>
+      <button class="btn primary" style="width:100%" onclick="saveMvSettings({minGapMs:parseInt(document.getElementById('gapIn').value)||1100})">保存参数</button>
+    </div>
+
+    <div class="spec-title"><span>错误码速查 ERROR CODES</span></div>
+    <div class="panel">
+      <table class="spec-table">
+        <tr><td class="mono">4100404</td><td style="text-align:left">设备/出口风控 → 自动冷却切号；换 qimei 模式或换设备码</td></tr>
+        <tr><td class="mono">4100406 / 403</td><td style="text-align:left">首行内容过滤 → 网关自动换官方首行重发</td></tr>
+        <tr><td class="mono">401 / 4100403</td><td style="text-align:left">登录态过期 → 自动 refresh；失败则重新扫码</td></tr>
+        <tr><td class="mono">4130001</td><td style="text-align:left">免费号无权限该模型（如 claude/gpt）→ 换免费槽位</td></tr>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<nav class="bottom-bar"><div class="bottom-in">
+  <button class="navbtn on" onclick="setPage(0)"><span class="idx">01</span><span>仪表</span></button>
+  <button class="navbtn" onclick="setPage(1)"><span class="idx">02</span><span>模型</span></button>
+  <button class="navbtn" onclick="setPage(2)"><span class="idx">03</span><span>日志</span></button>
+  <button class="navbtn" onclick="setPage(3)"><span class="idx">04</span><span>设置</span></button>
+</div></nav>
+
+<div class="toast-b" id="toastBox"></div>
+
+<script>
+const API_KEY = "__INJECT_API_KEY__" || window.__API_KEY__ || "";
+let ST = null, BS = null, LOGS = [], LF = 'ALL', CUR_PAGE = 0;
+const OPEN_ENH = new Set();
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=document.getElementById('toastBox');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);}
+async function api(path, method, body){
+  const h={'X-Requested-With':'fusion-web'};
+  if(API_KEY)h['Authorization']='Bearer '+API_KEY;
+  if(body!==undefined){h['Content-Type']='application/json';body=JSON.stringify(body);}
+  const r=await fetch(path,{method:method||'GET',headers:h,body});
+  return r.json();
+}
+function GET(p){return api(p,'GET');}
+function POST(p,b){return api(p,'POST',b||{});}
+function copyText(s){if(navigator.clipboard)navigator.clipboard.writeText(s).then(()=>toast('已复制')).catch(()=>toast('请长按复制'));else toast(s);}
+function baseUrl(){return 'http://'+(ST&&ST.lanEnabled&&!location.hostname.startsWith('127.')?location.hostname:'127.0.0.1')+':'+((ST&&ST.port)||location.port||18800)+'/v1';}
+function setPage(n){
+  CUR_PAGE=n;
+  for(let i=0;i<4;i++)document.getElementById('pg-'+i).classList.toggle('on',i===n);
+  document.querySelectorAll('.navbtn').forEach((b,i)=>b.classList.toggle('on',i===n));
+  window.scrollTo(0,0);
+  if(n===2)renderLogs();
+  if(n===1)renderGroups();
+}
+function goUi(k){localStorage.setItem('fusion_ui_skin',k);location.href='/ui/'+k;}
+
+async function loadAll(){
+  try{
+    const [st,bs]=await Promise.all([GET('/api/state'),GET('/api/boot')]);
+    if(st.ok)ST=st;
+    if(bs.ok)BS=bs.boot;
+    if(!(window.MvKeepBusy&&window.MvKeepBusy())){ renderTop();renderAccounts();renderModels();renderGroups(); }
+  }catch(e){document.getElementById('mState').textContent='ERR';document.getElementById('mSub').textContent=e.message;}
+}
+async function loadLogs(){
+  const r=await GET('/api/logs');
+  if(r.ok){LOGS=r.entries||[];renderLogs();}
+  const lb=document.getElementById('lbSw');
+  if(ST)lb.checked=!!ST.logBodies;
+}
+function renderTop(){
+  if(!ST)return;
+  const paused=!!ST.servicePaused, bootDone=BS?BS.done:true;
+  const on=!paused&&bootDone;
+  document.getElementById('pDot').className='powerdot '+(on?'on':(paused?'':'err'));
+  document.getElementById('mState').textContent=paused?'OFF':(bootDone?'ON':'BOOT');
+  document.getElementById('mSub').textContent=paused?'服务手动暂停中（管理界面正常）':(bootDone?'启动完全优化 · 本地 uskey 出票':'正在后台初始化 '+(BS?BS.progress:0)+'%');
+  document.getElementById('powSw').checked=!paused;
+  document.getElementById('powLbl').textContent=paused?'OFF':'ON';
+  document.getElementById('mBoot').textContent=BS&&BS.totalMs!=null?(BS.totalMs<1000?BS.totalMs+' ms':(BS.totalMs/1000).toFixed(2)+' s'):'— ms';
+  document.getElementById('mModels').textContent=(ST.counts&&ST.counts.models)||'—';
+  document.getElementById('mReqs').textContent=ST.requestCount||0;
+  document.getElementById('tBase').textContent=baseUrl();
+  document.getElementById('tKey').textContent=ST.apiKey||'(未设置)';
+  document.getElementById('tDefModel').textContent=ST.defaultModel||'—';
+  document.getElementById('lanSw').checked=!!ST.lanEnabled;
+  document.getElementById('lanLbl').textContent=ST.lanEnabled?'ON':'OFF';
+  const ms=ST.mvSettings||{};
+  document.getElementById('tFirstLine').textContent=ms.firstLineMode||'blocked';
+  document.getElementById('qmFresh').className=ms.qimeiMode!=='fixed'?'on':'';
+  document.getElementById('qmFixed').className=ms.qimeiMode==='fixed'?'on':'';
+  document.getElementById('flBlocked').className=ms.firstLineMode==='blocked'?'on':'';
+  document.getElementById('flAlways').className=ms.firstLineMode==='always'?'on':'';
+  document.getElementById('flOff').className=ms.firstLineMode==='off'?'on':'';
+  const gi=document.getElementById('gapIn');if(document.activeElement!==gi)gi.value=ms.minGapMs||1100;
+  const now=new Date();document.getElementById('clockNow').textContent=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+}
+function renderAccounts(){
+  if(!ST)return;
+  const list=(ST.accounts&&ST.accounts.marvis)||[];
+  document.getElementById('poolCount').textContent=list.length+' 个';
+  const box=document.getElementById('acctPanel');
+  if(!list.length){box.innerHTML='<div class="p-row muted small">还没有马维斯账号。点上方 QQ / 微信 扫码登录（或从电脑拉取）。</div>';return;}
+  box.innerHTML=list.map(a=>{
+    const act=a.id===ST.activeMarvisId;
+    let stTxt=a.disabled?'<span class="badge">已停用</span>':(a.needsLogin?'<span class="badge">需重登</span>':(a.riskCooldownMs>0?'<span class="badge">冷却 '+Math.ceil(a.riskCooldownMs/60000)+'m</span>':'<span class="badge ok">健康</span>'));
+    return '<div class="model-row">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'+
+        '<div><div class="mono small" style="font-weight:500">'+(a.loginType==='2'?'WX':'QQ')+' · '+esc(a.openidMasked)+' '+stTxt+'</div>'+
+        '<div class="tiny muted">尾号 '+esc(a.openidTail)+(a.nickname?' · '+esc(a.nickname):'')+(act?' · 当前优先号':'')+'</div></div>'+
+        '<label class="tog"><input type="checkbox" '+(a.disabled?'':'checked')+' onchange="togAcct(\''+a.id+'\',this.checked)"><span class="tog-track"><span class="tog-knob"></span></span></label>'+
+      '</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+
+        (act?'<span class="badge orange">ACTIVE</span>':'<button class="btn sm" onclick="POST(\'/api/accounts/active\',{id:\''+a.id+'\'}).then(loadAll)">设为优先</button>')+
+        '<button class="btn sm" onclick="POST(\'/api/accounts/refresh\',{target:\'marvis\',id:\''+a.id+'\'}).then(r=>{toast(r.results&&r.results[0]&&r.results[0].ok?"续期成功":"续期失败，请重扫码");loadAll()})">续期</button>'+
+        '<button class="btn sm" onclick="POST(\'/api/accounts/rotate_device\',{id:\''+a.id+'\'}).then(()=>{toast(\'已换新设备码并清冷却\');loadAll()})">换设备码</button>'+
+        '<button class="btn sm" onclick="if(confirm(\'删除该马维斯账号？\'))POST(\'/api/accounts/remove\',{target:\'marvis\',id:\''+a.id+'\'}).then(loadAll)">删除</button>'+
+      '</div></div>';
+  }).join('');
+}
+function renderModels(){
+  if(!ST)return;
+  const q=(document.getElementById('mq').value||'').toLowerCase();
+  const cat=(ST.mvCatalog||[]).filter(m=>!q||(m.slot+' '+m.label+' '+(m.note||'')).toLowerCase().includes(q));
+  document.getElementById('mvModelCnt').textContent=cat.length+' / '+(ST.mvCatalog||[]).length+' 槽位';
+  const opts=ST.enhanceOptions||[];
+  document.getElementById('modelPanel').innerHTML=cat.map(m=>{
+    const enh=m.enhance||[];
+    const open=OPEN_ENH.has(m.slot);
+    let enhHtml = '';
+    if (open) {
+      enhHtml = '<div class="grid2" style="margin-top:8px">'+opts.map(o=>'<label class="chkbox'+(enh.includes(o.id)?' on':'')+'"><input type="checkbox" '+(enh.includes(o.id)?'checked':'')+' onchange="togEnh(\''+esc(m.slot)+'\',\''+o.id+'\',this.checked)"><span>'+esc(o.name)+'</span></label>').join('')+'</div>'+
+        (m.note ? '<div class="tiny muted" style="margin-top:8px">'+esc(m.note)+'</div>' : '');
+    }
+    return '<div class="model-row">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'+
+        '<div style="min-width:0"><div class="mono small" style="font-weight:500;word-break:break-all">'+esc(m.slot)+'</div>'+
+        '<div class="tiny muted">'+esc(m.label||'')+(m.context&&typeof m.context==='string'?(' · '+esc(m.context)):'')+'</div></div>'+
+        '<label class="tog"><input type="checkbox" '+(m.enabled?'checked':'')+' onchange="togModel(\''+esc(m.slot)+'\',this.checked)"><span class="tog-track"><span class="tog-knob"></span></span></label>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">'+
+        '<span class="tiny muted">'+(enh.length?('已勾选 '+enh.length+' 项增强'):'纯原生 · 零改包')+'</span>'+
+        '<button class="btn sm '+(enh.length?'signal':'')+'" onclick="togEnhBox(\''+esc(m.slot)+'\')">'+(open?'收起增强':'增强 ('+enh.length+')')+'</button>'+
+      '</div>'+
+      enhHtml+
+    '</div>';
+  }).join('');
+}
+function renderGroups(){
+  if(!ST)return;
+  renderSrcB();
+  const gm=ST.groupsMeta||[];
+  const lanes=ST.lanes||ST.config.lanes||{};
+  document.getElementById('groupsPanel').innerHTML=gm.length?gm.map(g=>'<div class="p-row"><span class="small">'+esc(g.name||g.id)+'</span><span class="mono small">'+g.count+' 个模型</span></div>').join(''):'<div class="p-row small muted">暂无自定义分组（可在经典 UI 或原版红「设置」里建组）</div>';
+  const ac=ST.accounts||{};
+  document.getElementById('laneSummaryPanel').innerHTML='<table class="spec-table">'+
+    '<tr><td>WorkBuddy 池</td><td>'+(ac.wbp?ac.wbp.length:0)+' 号 · 模型可用</td></tr>'+
+    '<tr><td>IMA 池</td><td>'+(ac.ima?ac.ima.length:0)+' 号</td></tr>'+
+    '<tr><td>ZCode 池</td><td>'+(ac.zcode?ac.zcode.length:0)+' 号</td></tr>'+
+    '<tr><td>渠道商 Channels</td><td>'+(ST.providers?ST.providers.length:0)+' 个已配置 · 共 '+(ST.counts&&ST.counts.models||0)+' 模型</td></tr></table>'+
+    '<div style="padding:8px 12px" class="tiny muted">完整模型分组、渠道 Key 开关与功能增强预设可切到「经典控制台」或「原版红 · 设置」管理；此处已直接显示汇总参数。</div>';
+}
+function renderSrcB(){
+  if(!ST)return;
+  const items=window.__ALLMODELS||[];
+  const sel=document.getElementById('srcSelB');
+  const groups={};
+  items.forEach(m=>{const g=m.group||'其他';(groups[g]=groups[g]||[]).push(m);});
+  const keys=Object.keys(groups);
+  const prev=sel.value;
+  sel.innerHTML=keys.map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+groups[k].length+')</option>').join('');
+  if(keys.includes(prev))sel.value=prev;
+  const cur=sel.value||keys[0];
+  const list=groups[cur]||[];
+  document.getElementById('srcCntB').textContent=list.length+' 项';
+  document.getElementById('srcListB').innerHTML=list.slice(0,80).map(m=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)"><div class="mono tiny" style="word-break:break-all;flex:1">'+esc(m.id)+'</div><button class="btn sm" data-mid="'+esc(m.id)+'" onclick="setDefB(this.getAttribute(\'data-mid\'))">设默认</button></div>').join('')||'<div class="small muted">暂无模型</div>';
+}
+async function setDefB(id){const r=await POST('/api/config',{defaultModel:id});if(r.ok){ST.defaultModel=id;toast('默认模型已设为 '+id);}}
+async function loadAllModelsB(){const r=await GET('/v1/models');if(r&&r.data){window.__ALLMODELS=r.data;renderSrcB();}}
+function toggleGroups(){const p=document.getElementById('groupsPanel');p.style.display=p.style.display==='none'?'':'none';}
+function togEnhBox(s){if(OPEN_ENH.has(s))OPEN_ENH.delete(s);else OPEN_ENH.add(s);renderModels();}
+async function togModel(slot,en){const r=await POST('/api/marvis/models',{slot,enabled:en});if(r.ok&&ST){ST.mvCatalog=r.catalog;toast(en?'已启用 '+slot:'已停用 '+slot);}}
+async function togEnh(slot,fid,on){
+  const m=(ST.mvCatalog||[]).find(x=>x.slot===slot);if(!m)return;
+  const cur=new Set(m.enhance||[]);if(on)cur.add(fid);else cur.delete(fid);
+  const r=await POST('/api/marvis/models',{slot,enhance:Array.from(cur)});
+  if(r.ok){ST.mvCatalog=r.catalog;renderModels();}
+}
+async function bulkModels(act){const r=await POST('/api/marvis/models',{action:act});if(r.ok){ST.mvCatalog=r.catalog;renderModels();toast('已批量更新');}}
+async function togglePower(on){const r=await POST('/api/config',{servicePaused:!on});if(r.ok&&ST){ST.servicePaused=!on;renderTop();toast(on?'服务已启动':'服务已暂停（网页不关闭）');}}
+async function toggleLan(on){
+  const r=await POST('/api/config',{lanEnabled:on});
+  if(r.ok){toast('正在切换局域网监听…');setTimeout(()=>{if(on&&ST&&ST.lanIp)location.href='http://'+ST.lanIp+':'+ST.port+'/ui/braun';else location.reload();},1300);}
+}
+async function saveMvSettings(b){const r=await POST('/api/marvis/settings',b);if(r.ok){if(ST)ST.mvSettings=r.settings;renderTop();toast('参数已热保存');}else toast(r.error||'保存失败');}
+function togAcct(id,en){POST('/api/accounts/toggle',{target:'marvis',id,enabled:en}).then(loadAll);}
+function pullPcQuick(){
+  const host=prompt('输入电脑局域网 IP（电脑需已双击运行「启动电脑账号同步服务.cmd」）：');
+  if(!host)return;
+  POST('/api/accounts/pull_pc',{host,port:18940,token:'mv-sync-2026'}).then(r=>{
+    if(r.ok){toast('电脑账号同步成功');loadAll();}else toast('同步失败：'+(r.error||''));
+  });
+}
+function setLf(f){LF=f;document.querySelectorAll('#logSeg button').forEach(b=>b.classList.toggle('on',b.getAttribute('data-f')===f));renderLogs();}
+function renderLogs(){
+  const list=LOGS.filter(x=>{
+    if(LF==='ALL')return true;
+    if(LF==='REQ')return x.tag==='请求'||x.tag==='马维斯'||x.tag==='车道';
+    if(LF==='WARN')return String(x.level).toLowerCase()==='warn'||String(x.level).toLowerCase()==='warning';
+    if(LF==='ERR')return String(x.level).toUpperCase()==='ERROR';
+    if(LF==='BOOT')return x.tag==='启动'||x.tag==='BOOT'||!x.tag;
+    return true;
+  });
+  document.getElementById('logCountTxt').textContent=list.length+' 条';
+  document.getElementById('logPanel').innerHTML=list.length?list.slice(-120).reverse().map(x=>'<div class="log-line"><div class="log-top"><span>'+esc(x.clock||'')+' · '+esc(x.tag||'')+'</span><span>'+(x.status?esc(x.status)+' ':'')+(x.elapsedMs?esc(x.elapsedMs)+'ms':'')+'</span></div><div>'+esc(x.message||x.text||'')+'</div>'+(x.detail?'<pre class="mono tiny" style="white-space:pre-wrap;color:var(--gray);margin:4px 0 0">'+esc(String(x.detail).slice(0,600))+'</pre>':'')+'</div>').join(''):'<div class="p-row small muted">该筛选条件下暂无日志</div>';
+}
+function setLogBodies(v){POST('/api/logs',{action:'config',logBodies:v}).then(()=>toast('已'+(v?'开启':'关闭')+'记录正文'));}
+window.addEventListener('mv-account-added',()=>loadAll());
+document.getElementById('powSw').checked=true;
+loadAll();loadLogs();loadAllModelsB();
+setInterval(()=>{if(!document.hidden)loadAll();},4000);setInterval(()=>{if(!document.hidden)loadLogs();},5000);
+</script>
+<script src="/ui-kit.js"></script>
+<script src="/login-widget.js"></script>
+</body>
+</html>

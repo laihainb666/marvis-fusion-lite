@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>完整使用指南 · 马维斯融合网关</title>
+<style>
+:root{--red:#E23A2E;--redbg:#FDECE9;--bg:#FCFCFD;--card:#fff;--ink:#161618;--mut:#6B6B73;--line:#E4E4E8;--code:#F4F4F6}
+@media(prefers-color-scheme:dark){:root{--red:#FF6A5C;--redbg:#3A1512;--bg:#0F0F11;--card:#17171A;--ink:#F2F2F4;--mut:#A5A5AD;--line:#2B2B31;--code:#202026}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.75}
+.wrap{max-width:820px;margin:0 auto;padding:0 18px 80px}
+.hero{background:var(--redbg);color:var(--ink);border-radius:18px;padding:18px;margin:14px 0}
+.hero h1{margin:0 0 6px;font-size:22px;line-height:1.35}
+.hero p{margin:4px 0;font-size:13px}
+.toc{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;z-index:20;white-space:nowrap}
+.toc a{flex:0 0 auto;font-size:12px;padding:5px 10px;border-radius:8px;background:var(--code);color:var(--ink);text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+h2{font-size:17px;margin:4px 0 10px;color:var(--red)}
+h3{font-size:14.5px;margin:14px 0 6px}
+p,li{font-size:13.5px}
+ul,ol{padding-left:20px;margin:6px 0}
+code{background:var(--code);padding:1px 5px;border-radius:5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:12px;line-height:1.55}
+pre code{background:transparent;padding:0}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.tag{display:inline-block;background:var(--redbg);color:var(--red);font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;margin-right:4px}
+.ok{color:#16A34A;font-weight:600}.warn{color:#D97706;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+button.b{background:var(--red);color:#fff;border:0;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.b.out{background:var(--code);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>马维斯融合网关 · 完整使用指南</h1>
+    <p><b>版本：v2.5（管理 API 全量鉴权 + 请求统计/自动回退熔断 + 完整备份恢复 + gzip/缓存加速 + PWA 可安装）</b> · 内置离线可读，不联网也能看</p>
+    <p>这份指南同时存在于：① 应用内「指南」按钮 ② 独立网页 <code>/guide.html</code> ③ 压缩包根目录《完整使用指南.md》。</p>
+  </div>
+
+  <div class="toc">
+    <a href="#q">FAQ 先答你问的</a>
+    <a href="#quick">30 秒启动</a>
+    <a href="#ui">4 套 UI 切换</a>
+    <a href="#login">登录与账号</a>
+    <a href="#models">全模型与增强</a>
+    <a href="#client">客户端接入</a>
+    <a href="#adv">功能与渠道</a>
+    <a href="#trouble">排错与错误码</a>
+    <a href="#safe">安全隐私</a>
+    <a href="#skills">设计技能包</a>
+    <a href="#super">超级大增强说明</a>
+    <a href="#v25">v2.5 超级优化</a>
+  </div>
+
+  <div class="card" id="v25">
+    <h2>12. v2.5「超级无敌优化」（最近更新）</h2>
+    <h3>① 安全大加固</h3>
+    <ul>
+      <li>除 <code>/api/boot</code>（只返回进度，不带 Key）外，<b>所有 /api/* 都强制校验本地管理 Key</b>（含 /api/state、/api/logs、/api/accounts/export）。此前局域网内任何设备都能读走全部账号/渠道 Key，此洞已封。</li>
+      <li>本地管理 API 跨站 CORS 收紧为仅允许同源；<code>/v1/*</code> 推理接口保持允许跨域（仍需 API Key）。页面内 EventSource 已改为自动带 Key（<code>/api/events?key=…</code>）。</li>
+      <li>用脚本/curl 调管理接口若遇到 401：加 <code>-H "Authorization: Bearer &lt;Key&gt;"</code> 或 <code>?key=&lt;Key&gt;</code> 即可。</li>
+    </ul>
+    <h3>② 性能再压一层</h3>
+    <ul>
+      <li>535+ 模型索引按配置/渠道指纹缓存（3 秒轮询不再全量重建）；大 JSON/HTML/JS 响应按 <code>Accept-Encoding</code> 自动 gzip（/<code>api/state</code> 实测体积大幅下降）。</li>
+      <li>马维斯请求节流由「持锁 sleep」改为「无锁预约时间片」，并发互不阻塞；修掉 <code>ocfree__</code> 前缀少切一位的隐藏 bug。</li>
+      <li>4 套 UI 轮询在后台/锁屏时自动暂停，回前台立刻恢复。</li>
+    </ul>
+    <h3>③ 请求统计 · 自动回退 · 熔断</h3>
+    <ul>
+      <li>新增 <code>stats.py</code> 记录每次请求的模型/车道/成功失败/总耗时/首字/token/回退来源，落盘 <code>data/usage-stats.json</code>（重启保留）。</li>
+      <li>极速面板新增第 6 页签「<b>统计</b>」（原版红顶栏还有直达「统计」按钮）：总请求、成功率、回退次数、首字 P50/P95、Token 入/出、按模型与按车道排行、最近错误。</li>
+      <li><b>失败自动回退</b>：开启并选兜底模型后，404/408/429/5xx 自动切换（流式开始前才回退；400/401/403 不盲切）。流式回退响应头 <code>X-Fusion-Model-Used</code> 标明实际模型。</li>
+      <li><b>熔断器</b>：同一模型连续 3 次可重试失败熔断 45 秒，可直接走兜底；统计页显示剩余冷却秒数并可手动解除。</li>
+      <li>新接口：<code>GET /api/stats</code>、<code>POST /api/stats</code>（<code>reset</code> / <code>reset_breaker</code>）、<code>GET /api/breaker</code>；配置里支持 <code>fallback.map</code> 按模型映射兜底。</li>
+    </ul>
+    <h3>④ 完整备份恢复</h3>
+    <ul>
+      <li>导出（<code>/api/accounts/export</code>）补齐 <code>today</code>、<code>config</code> 与完整管线；统计页「导出完整备份 / 导入恢复备份」一键完成。</li>
+      <li>恢复（<code>/api/backup/restore</code>）合并账号、更新渠道 Key、写回模式预设与配置，<b>不动当前 API Key / 端口 / 监听地址</b>。备份含密钥，只存可信设备。</li>
+    </ul>
+    <h3>⑤ 工具调用 / 兼容性 & PWA</h3>
+    <ul>
+      <li>system/tool 的数组型 content 自动扁平化为字符串；assistant 纯文本数组也扁平化（多模态保留）；历史 <code>reasoning_content / reasoning / thinking</code> 自动剥离，防上游 3000101。</li>
+      <li>流式统计解析尾部 <code>usage</code> 计入 Token（chat 与 Responses 流都支持）。</li>
+      <li>内置 <code>manifest.webmanifest</code> + 192/512 品牌红图标；手机 Chrome/Edge 打开 <code>http://127.0.0.1:端口/</code> 可「添加到主屏幕」独立窗口运行。</li>
+    </ul>
+  </div>
+    <div class="card" id="v24">
+    <h2>11. v2.4 修复与增强（最近更新）</h2>
+    <h3>① 模式切不了 / 点了没反应 / 输入被打断——已修</h3>
+    <ul>
+      <li>极速面板与模式组件以前取不到本地 API Key（401）导致切思考档位/保存参数全部静默失败，现统一用注入 Key 并对失败明确提示。</li>
+      <li>红色主题 3 秒轮询以前每次都重建模型列表/搜索框/账号卡，点按钮或打字会被 3 秒内换掉；现改为内容签名守卫，无变化不碰 DOM（实测搜索框 3.8 秒后仍聚焦且值保留）。</li>
+      <li>界面切换弹窗整行可点立即切换；思考档位按上游真实支持修正为 low / high / max。</li>
+    </ul>
+    <h3>② 破甲提示词一键切换，且对马维斯生效</h3>
+    <ul>
+      <li>入口：「对话」页「模式」按钮、极速面板第 5 个页签「模式」、设置→功能中心的「设为当前」+「对马维斯模型也生效」。</li>
+      <li>支持编辑正文、新建自定义破甲/提示词预设、删除；选择后立即热生效，无需重启。</li>
+    </ul>
+    <h3>③ 自绘选择器：不再用浏览器原生下拉</h3>
+    <ul>
+      <li>4 套 UI 所有下拉由 picker.js 接管为自绘选择面板（搜索 / 分组 / 勾选）。</li>
+      <li>对话页模型按钮打开全屏「模型选择页」：搜索、来源胶囊（全部/最近/收藏/马维斯/Today/IMA/XDPOOL/ZCode/OpenCode/渠道API）、工具/思考/视觉标签、★收藏、设默认。</li>
+    </ul>
+    <h3>④ 多轮工具调用 & 流式修复</h3>
+    <ul>
+      <li>空/缺失工具 parameters 自动补 <code>{"type":"object","properties":{}}</code>、去 description:null、arguments 对象转字符串、tool 的 id→tool_call_id。</li>
+      <li><code>/v1/responses</code> 流式事件补全（function_call_arguments.done、output_item.done、completed），call_id 与 item id 分离，并行多工具可正常回填第二轮。</li>
+      <li>Anthropic/ZCode 改真流式（thinking/text/tool_use 增量）；全车道 HTTP 长连接池 + SSE read1 零攒包。</li>
+    </ul>
+  </div>
+<div class="card" id="q">
+    <h2>0. 先直接回答你最关心的三个问题</h2>
+    <h3>① 登录账号页面是内置在里面的吗？</h3>
+    <p><b>是，100% 内置。</b>四套界面里都有「QQ 登录 / 微信登录」按钮（原版红在「反代」账号卡；博朗在「仪表」顶部；琥珀终端在「仪表」和底部 F5；经典控制台顶部工具条有「马维斯扫码登录」）。点一下就在应用内弹出全屏登录授权页，不用安装别的 App。</p>
+
+    <h3>② 现在是不是仅需扫码就可以了？</h3>
+    <p><span class="tag">模式 A（推荐）</span><b>默认「一键扫码」：真的只需「扫一扫 + 手机点确认」，不用复制粘贴！</b></p>
+    <ol>
+      <li>在弹窗里点「QQ 一键扫码」或「微信一键扫码」，屏幕出现二维码（QQ 用的是腾讯官方 <code>ptqrshow</code> 原图二维码，QQ 扫一扫识别率最高）。</li>
+      <li>用手机 <b>QQ / 微信的「扫一扫」</b> 扫它，然后在手机弹出的确认页点 <b>「同意登录 / 确认登录」</b>。</li>
+      <li>网关后台此时正在跑<b>腾讯官方底层状态轮询</b>（QQ 走 <code>ssl.ptlogin2.qq.com/ptqrlogin</code>，微信走 <code>lp.open.weixin.qq.com/qrconnect</code> 长轮询）：它自动收到你的确认信号 → 自动换取 <code>code</code> → 自动带上<b>本次独立 guid</code> 向马维斯换票 → 自动把账号存进本机账号池 → <b>弹窗 0.9 秒后自动关闭、账号卡自动出现新账号</b>。</li>
+      <li>二维码过期了后台会<b>自动换新图</b>（最多 3 次静默刷新），你只管扫屏幕上的当前图就行。</li>
+    </ol>
+    <p><span class="tag">兜底方案 B</span><b>如果个别网络/机型腾讯返回「链接授权模式」或提示自动换票未完成</b>：</p>
+    <ul>
+      <li>点弹窗里的「本机浏览器打开授权页」走一遍授权；浏览器跳到 <code>yybadaccess.3g.qq.com/...</code>（页面空白、报错、显示完成都正常）。</li>
+      <li>复制地址栏完整网址（或复制 Cookie <code>accesstoken=...; openid=...</code>）回来粘进弹窗输入框——<b>粘贴即自动提交</b>（0.65 秒防抖自动换票，不用点按钮）。也可以点「一键读剪贴板」。</li>
+      <li>注意：安卓 10 及以上系统限制后台读剪贴板，「切回页面自动读剪贴板」在部分浏览器会被系统拦截，所以提供了「一键读剪贴板」按钮（用户点击手势必触发系统授权弹窗，允许一次即可）。</li>
+    </ul>
+    <p><span class="tag">模式 C（免扫码）</span><b>彻底免扫码第三条路</b>：电脑在线时，登录弹窗切到「免扫码：从电脑拉号」，填电脑局域网 IP，一键把电脑上的马维斯 / WorkBuddy / IMA / ZCode 账号和渠道 Key 全拉进手机。</p>
+    <p class="warn" style="font-size:12.5px">重要细节：为什么粘贴兜底时必须用弹窗里那个会话？因为换票接口要求 <code>Ual-Access-Guid</code> 与本次登录一致。本包的自动扫码和内置弹窗共用了同一个 guid 与 sessionId，后端已自动对齐，不会拿错 guid。</p>
+
+    <h3>③ 现在更全能了吗？</h3>
+    <p>是的，当前 v2.2 在一台手机里同时拥有：</p>
+    <ul>
+      <li><b>4 套可热切换 UI</b>：Marvis 原版红（复刻你手机的 App）+ 之前做过的 v2.0 经典控制台 + 2 款全新设计（博朗工业仪表、琥珀数据终端）。共用同一套后端与数据，切皮肤不丢配置、不重启。</li>
+      <li><b>5 条账号来源</b>：QQ 自动扫码、微信自动扫码、Cookie/网址粘贴即登录、Token 手导、局域网从电脑一键拉号。</li>
+      <li><b>20 个马维斯全模型槽位全部可见</b>，每个模型独立开关 + 独立勾选增强（默认纯原生）。</li>
+      <li><b>自有马维斯出票管线</b>：本地纯 Python 签 uskey（不依赖 Node）+ qimei36（fresh/fixed）+ 首行防 403 + 1100ms 节流防 429 + 4100404 冷却梯子自动切号 + Token 自动续期。</li>
+      <li><b>混合网关全家桶</b>：WorkBuddy（xdpool 续期 + 防 11128 清洗）、IMA、ZCode、42 家渠道 + 自定义渠道、OpenCode 模型目录与免费通道、模型分组、功能增强中心（破甲/提示词/伪装 Codex 等 5 种指纹头/工具修复/裁剪）、热开关免重启。</li>
+      <li><b>全协议入口</b>：OpenAI <code>/v1/chat/completions</code>（流式/非流式）、<code>/v1/responses</code>（Codex Responses 协议及流式事件转换）、<code>/v1/models</code>。</li>
+      <li><b>界面与推理解耦</b>：点「停止服务」只停推理接口，管理网页与日志照开；开启「局域网访问」自动热重绑定 0.0.0.0 不用重启进程。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>当前本机实时连接参数（自动从后端读取）</h3>
+    <div class="kv"><span>Base URL</span><span><code id="gBase">读取中…</code> <button class="b out" onclick="cp('gBase')">复制</button></span></div>
+    <div class="kv"><span>本地 API Key</span><span><code id="gKey">读取中…</code> <button class="b out" onclick="cp('gKey')">复制</button></span></div>
+    <div class="kv"><span>内置账号概况</span><span id="gCnt">—</span></div>
+  </div>
+
+  <div class="card" id="quick">
+    <h2>1. 30 秒启动与长期运行</h2>
+    <h3>安卓 Termux（手机脱离电脑独立跑，推荐）</h3>
+    <pre><code># 1) 只需 Python（零 pip 第三方依赖）
+pkg update -y && pkg install python -y
+
+# 2) 把 Marvis-Fusion-Python网关-v2.2.zip 传到手机解压，进入解压目录
+cd /sdcard/Download/Marvis-Fusion-Python网关   # 按你实际解压路径调整
+# 如果放在手机共享存储，建议先拷到 Termux 私有目录更快更稳：
+# cp -r "/sdcard/Download/Marvis-Fusion-Python网关" ~/fusion && cd ~/fusion
+
+sh install-termux.sh     # 检查核心模块可导入
+sh start.sh              # 前台启动（黑窗口留着看日志）
+# 想关掉 Termux 窗口还在后台跑，改用：
+sh start-bg.sh           # 后台运行
+sh stop.sh               # 停止后台服务</code></pre>
+    <ul>
+      <li>默认监听 <code>127.0.0.1:18800</code>，浏览器打开 <code>http://127.0.0.1:18800</code>。想要「像 App 一样点开」：浏览器菜单选「添加到主屏幕」。</li>
+      <li>自定义端口：<code>PORT=18801 sh start.sh</code>。Windows 电脑本机测试：直接双击 <code>start-win.cmd</code>。</li>
+      <li><b>防杀后台</b>：系统设置里给 Termux 关闭电池优化、允许自启与后台活动；多任务卡片下拉锁定 Termux；若装了 Termux:API 可执行 <code>termux-wake-lock</code> 保持唤醒。</li>
+      <li><b>开机自启</b>（可选）：安装 F-Droid 版 <b>Termux:Boot</b>，新建文件 <code>~/.termux/boot/start-fusion.sh</code>，内容为两行：<code>termux-wake-lock</code> 和 <code>sh ~/fusion/start-bg.sh</code>，重启手机生效。</li>
+    </ul>
+  </div>
+
+  <div class="card" id="ui">
+    <h2>2. 四套 UI 随意切换（含之前做过的 UI + 两个新设计）</h2>
+    <table>
+      <tr><th>界面名称</th><th>直达地址</th><th>风格与适用场景</th></tr>
+      <tr><td><b>Marvis 原版红</b></td><td><code>/ui/marvis</code></td><td>复刻你手机 Marvis-Gateway：品牌红 #E23A2E、浅红大卡、底部 对话/反代/日志/设置。日常最顺手。</td></tr>
+      <tr><td><b>经典控制台</b></td><td><code>/ui/classic</code></td><td><b>就是之前 v2.0 做过的那套 UI</b>（完整保留，一字未删功能）。多 Tab 管理：启动进度、账号继承、模型分组、功能开关、渠道、OpenCode 目录最集中。</td></tr>
+      <tr><td><b>博朗工业仪表</b><br><span class="tag">全新设计 A</span></td><td><code>/ui/braun</code></td><td>Dieter Rams / Braun 工业设计：暖灰纸面 #F5F4F0、混凝土色块、唯一信号橙 #E96A26 圆点、直角 2px、零阴影、1px 黑线分区、参数规格表直接平铺、ON/OFF 物理拨杆、底部机械分段键。适合喜欢干净精密仪器感的人。</td></tr>
+      <tr><td><b>琥珀数据终端</b><br><span class="tag">全新设计 B</span></td><td><code>/ui/terminal</code></td><td>Bloomberg 交易终端美学：近黑蓝 #0A0E1A + 琥珀金 #FFA02F、全等宽字、顶部滚动行情状态带、多窗格细线数据表、右侧对齐数字、数据变动微闪、底部 <code>F1~F10</code> 指令快捷键栏（接蓝牙键盘时物理 F 键可直接切页/弹扫码/切 UI/开指南）。</td></tr>
+    </table>
+    <h3>怎么切换？</h3>
+    <ul>
+      <li><b>界面内切换</b>：点顶部「切换 UI / 换 UI」（琥珀终端也可按 F9）→ 弹出 4 张带缩略预览的卡片 → 点「切换」立即进入该界面。</li>
+      <li><b>设默认首页</b>：切换弹窗里点「设默认」会保存到服务端配置（存在 <code>data/hub-config.json</code> 的 <code>uiSkin</code>），以后直接开 <code>http://127.0.0.1:18800/</code> 就进你选的那套。</li>
+      <li><b>直达链接切换</b>：浏览器直接访问 <code>http://127.0.0.1:18800/?ui=braun</code> 或 <code>/ui/classic</code>，也可以用书签把两套界面分别放桌面，一个管日常对话、一个管高级开关。</li>
+    </ul>
+  </div>
+
+  <div class="card" id="login">
+    <h2>3. 登录方式、账号池与自助更新</h2>
+    <ul>
+      <li><b>独立 guid 不挤电脑</b>：每次发起登录生成一枚新的 32 位十六进制 <code>guid</code> 和设备会话，绑定到该账号上；不会读取也不会踢掉电脑上的马维斯客户端。</li>
+      <li><b>Cookie 导入</b>：如果你已经在手机浏览器里登录了马维斯网页，复制含 <code>accesstoken=</code> 与 <code>openid=</code> 的 Cookie 串粘贴进登录框即可直接入库，无需再走 code 换票。</li>
+      <li><b>手动 Token</b>：登录弹窗底部「高级：手动导入已有 Token」填 <code>openid</code>、<code>access_token</code>、<code>refresh_token</code> 即可。</li>
+      <li><b>从电脑同步</b>：电脑双击包外附带的 <code>启动电脑账号同步服务.cmd</code>（运行 <code><local-path> --port 18940 --token mv-sync-2026</code>），手机与电脑同一 Wi-Fi，填电脑 IP 即可拉取。同步采用<b>非破坏合并</b>，不会拿电脑旧 token 覆盖手机刚刷新的新 token。</li>
+      <li><b>账号自助维护</b>：账号卡提供「设为优先」（多号池优先用该号，故障仍自动顶上其他健康号）、「续期」（强制 refresh_token 换 access_token）、「换设备码」（fixed 模式下申请新 qimei36 并清除风控冷却）、「停用/删除」。</li>
+      <li><b>4100404 冷却梯子</b>：触发风控的号自动进入 <code>10 → 20 → 40 → 80 → 120 分钟（封顶）</code> 递增冷却，期间本地直接拦截不往上发，同时自动切池内下一个健康号。</li>
+      <li><b>qimei36 模式</b>：<code>fresh</code>（默认，每请求向腾讯申请新设备码，社区主流方案）；<code>fixed</code>（用绑定的固定码，本地算 uskey 更快；若触发风控先点「换设备码」或切回 fresh）。</li>
+      <li><b>定时自动续期</b>：后台续期定时器会自动给临期马维斯/WorkBuddy/IMA 账号刷新 token（可在设置里开关 <code>autoRenew</code>）。</li>
+      <li><b>备份</b>：浏览器访问 <code>/api/accounts/export</code> 下载完整账号 JSON 备份（含 refreshToken，注意保管勿外发）。</li>
+    </ul>
+  </div>
+
+  <div class="card" id="models">
+    <h2>4. 全模型可见 + 自由选择去增强</h2>
+    <p>原版 Marvis-Gateway 只显示 3 个模型、把 Claude/GPT 藏在 legacy；本包把 <b>20 个槽位全部放出来</b>，并且数字别名 <code>0</code>~<code>18</code> 也能直接请求（按社区注册表顺序映射）。主要槽位包括：</p>
+    <ul>
+      <li>免费主力：<code>deepseek-v4.1-flash-external</code>（默认推荐）、<code>deepseek-v4-pro-external</code>、<code>hy3-preview-agent-real</code>、<code>hy3-preview-agent</code>、<code>deepseek-v4-flash-volcengine</code>、<code>hunyuan-2.0-instruct-20251111</code> 等。</li>
+      <li>特色/Agent 槽：<code>main-auto</code>、<code>file-auto</code>、<code>computer-auto</code>、<code>browser-auto</code>、<code>app-auto</code>、<code>memory-compress</code>、<code>venus-vision-llm</code>、<code>hunyuan-turbos-vision</code>。</li>
+      <li>高阶外部槽（视账号权限）：<code>claude-sonnet-4-6</code>、<code>claude-opus-4-6</code>、<code>gpt-5.4</code>、<code>kimi-k2.5</code>、<code>glm-5v-turbo-thinking</code> 等。<b>免费号无权限时上游会返回 <code>4130001</code></b>，日志里能直接看到原话，换一个免费槽位即可，不会卡死。</li>
+      <li>统一 ID 形式为 <code>marvis/&lt;槽位名&gt;</code>（客户端里既可填 <code>marvis/xxx</code> 也可直接填槽位名）。</li>
+    </ul>
+    <h3>每个模型的两层开关</h3>
+    <ol>
+      <li><b>行尾总开关（启用/停用）</b>：决定该模型是否出现在 <code>/v1/models</code> 列表里、能否被请求。</li>
+      <li><b>「增强」按钮（勾选具体模块）</b>：
+        <ul>
+          <li><b>不勾任何增强（默认）</b>：纯原生直发，只用马维斯自带的 uskey/qimei/首行防 403 策略，不注入任何额外提示词或指纹。</li>
+          <li><b>勾选某项</b>：只对当前这一个模型应用这些增强（如只给 <code>claude-sonnet-4-6</code> 勾「伪装指纹头」和「破解/破甲预设」，其他模型完全不受影响）：</li>
+        </ul>
+      </li>
+    </ol>
+    <table>
+      <tr><th>增强项</th><th>作用</th></tr>
+      <tr><td>自定义系统提示词</td><td>叠加「功能增强中心」里已启用的 systemPrompt 预设（预设正文在经典控制台「功能开关」或原版红「设置 → 功能增强中心」里编辑）</td></tr>
+      <tr><td>破解 / 破甲预设</td><td>叠加功能中心启用的 jailbreak 预设（内置 6 套预设文本，默认全关，由你自行勾选启用）</td></tr>
+      <tr><td>伪装指纹头</td><td>附加 Codex (<code>codex_cli_rs/0.173.0</code>)、OpenCode、Claude Code、WorkBuddy、Cursor 等指纹请求头（<b>严格保护 uskey / Ual / Marvis 签名头不被覆盖</b>）</td></tr>
+      <tr><td>首行身份词清洗</td><td>清洗 system 首行里的特定客户端身份词（防特定上游内容拦截）</td></tr>
+      <tr><td>工具参数规范化</td><td>给缺失 <code>type:object</code> 的 function parameters 自动补全，减少工具调用 400</td></tr>
+      <tr><td>上下文体积裁剪</td><td>只保留 system + 最近 N 条对话（默认 40 条），省 token 防超长</td></tr>
+    </table>
+  </div>
+
+  <div class="card" id="client">
+    <h2>5. 客户端接入（马维斯、OpenCode、Codex 等都能接）</h2>
+    <p>所有客户端都填同一组地址和 Key（原样复制 <code>/v1/models</code> 返回的模型 <code>id</code> 最不容易出错）：</p>
+    <ul>
+      <li><b>Base URL</b>：<code>http://127.0.0.1:18800/v1</code>（开了局域网就给别的设备用 <code>http://&lt;手机局域网IP&gt;:18800/v1</code>）</li>
+      <li><b>API Key</b>：界面「本地 API Key」（本包启动时已自动生成随机 Key，也可在设置里改或留空）</li>
+      <li>适用客户端：<b>RikkaHub、ChatBox、OpenCat、NextChat、LobeChat、SillyTavern、DSH、WorkBuddy 自定义渠道、Codex、OpenCode</b> 等任何支持自定义 OpenAI 接口的工具。</li>
+    </ul>
+
+    <h3>Codex CLI（支持 /v1/responses 原生协议）</h3>
+    <pre><code># ~/.codex/config.toml
+model = "marvis/deepseek-v4.1-flash-external"
+model_provider = "fusion"
+
+[model_providers.fusion]
+name = "Marvis Fusion Local"
+base_url = "http://127.0.0.1:18800/v1"
+wire_api = "responses"          # 本包已支持 Responses 协议与流式事件；若个别模型不稳可改 "chat"
+env_key = "FUSION_API_KEY"</code></pre>
+    <p>然后终端设置环境变量 <code>FUSION_API_KEY=你的本地Key</code> 再启动 <code>codex</code>。OpenCode 同理建一个 OpenAI Compatible provider，<code>baseURL</code> 填上面的地址即可调用全部模型（含 OpenCode 渠道模型）。</p>
+
+    <h3>WorkBuddy / DSH 接法</h3>
+    <p>在自定义模型里添加 OpenAI 兼容条目：接口地址填 <code>http://127.0.0.1:18800/v1</code>，Key 填本地 Key，模型 ID 从「模型分组」或 <code>/v1/models</code> 里挑。</p>
+  </div>
+
+  <div class="card" id="adv">
+    <h2>6. 功能增强中心、渠道与模型分组（在哪管？）</h2>
+    <p>为了不把首屏搞乱，高级全局管理集中放在<b>「经典控制台」</b>和<b>「原版红 → 设置」</b>里，所有 4 套 UI 共用同一份配置：</p>
+    <ul>
+      <li><b>全局功能热开关</b>：总开关 <code>masterEnabled</code> + 8 大模块（指纹伪装、系统提示词、破甲、模型路由、工具修复、首行清洗、上下文裁剪等）——<b>全部内存即时生效，不需要重启网关</b>。</li>
+      <li><b>渠道与 OpenCode 模型</b>：预置 42 家渠道（带 Key 种子）和 BigModel；支持 OpenAI Chat、OpenAI Responses、Anthropic Messages 三种上游协议自动转换；可在渠道管理里新增/停用渠道、点「获取模型目录」拉取 OpenCode 模型、勾选只让哪些模型进入 <code>/v1/models</code>。</li>
+      <li><b>模型分组</b>：把不同车道的模型（比如马维斯 DeepSeek + WorkBuddy GLM + 渠道 Claude）放进一个自定义分组，客户端既能看到分组汇总也能用 <code>group/&lt;分组id&gt;</code> 或组内具体模型名调用。</li>
+      <li><b>上游代理</b>：如果个别海外渠道需要代理，可在设置里填全局或单车道 <code>proxyUrl</code>；本机局域网连接与账号拉取不走代理。</li>
+    </ul>
+  </div>
+
+  <div class="card" id="trouble">
+    <h2>7. 日志页与常见故障排查</h2>
+    <h3>日志页功能</h3>
+    <p>支持「全部 / 请求 / 警告 / 错误 / 启动」筛选、搜索框（原版红支持搜模型/状态码/正文）、实时刷新开关、<b>记录请求正文开关</b>（只存本机、自动截断 1.5KB，排查乱码/参数错误神器）、点击条目展开详情、复制全部、<b>导出 .txt 日志</b>、清空日志。每条记录带彩色级别点、时间、状态码、毫秒耗时；原版红底部「日志」Tab 还有未读错误数红色角标。</p>
+    <h3>常见现象对照表</h3>
+    <table>
+      <tr><th>现象</th><th>原因与处理</th></tr>
+      <tr><td>网页能开但点发送报「服务已手动暂停 (503)」</td><td>你点过「停止服务」——这只停推理、特意不关网页。回「反代」或「仪表」点「启动服务」即可。</td></tr>
+      <tr><td>浏览器完全打不开 18800</td><td>看 Termux 进程是否被杀（重跑 <code>sh start-bg.sh</code> 并锁后台）；或端口被旧进程占用（先 <code>sh stop.sh</code> 再启动，或换 <code>PORT=18801</code>）。</td></tr>
+      <tr><td>扫码后一直停在「等待扫码」</td><td>确认是用 <b>QQ 扫一扫</b>扫 QQ 码（不要用普通相机或微信扫 QQ 码），并且扫完后<b>在手机 QQ 弹出的确认页点了「同意登录」</b>。</td></tr>
+      <tr><td>显示「自动换票未完成 / 请用粘贴兜底」</td><td>腾讯跳转链路在该网络下被拦。直接点「本机浏览器打开授权页」走一遍，回来粘贴地址栏完整网址（自动提交），10 秒搞定。</td></tr>
+      <tr><td><code>4100404</code> / 403 风控拦截</td><td>该出口 IP 或设备码被风控。网关已自动冷却该号并切其他号；单号池可在账号卡「换设备码」+ 把 qimei36 切 fresh，或开关飞行模式换手机出口 IP。</td></tr>
+      <tr><td><code>401</code> / <code>4100403</code></td><td>登录态过期。网关会先自动用 refresh_token 续期；若账号卡出现「需重登」标记，重新扫码一次即可。</td></tr>
+      <tr><td><code>403</code> 非法请求 / <code>4100406</code></td><td>system 首行含上游敏感词。默认 <code>blocked</code> 策略会自动换官方首行重发一次；仍拦可在设置把首行策略改 <code>always</code>。</td></tr>
+      <tr><td><code>429</code> 限流</td><td>请求太密触发上游限速，网关会自动把该号冷却 45 秒并切号；可把「最小请求间隔」从 1100ms 调到 1500~2000ms。</td></tr>
+      <tr><td><code>4130001</code></td><td>当前马维斯免费账号没有该高阶模型（如 Claude/GPT 槽位）权限，换免费主力槽位（如 <code>deepseek-v4.1-flash-external</code>）或走渠道里的 Claude。</td></tr>
+      <tr><td>WorkBuddy 车道报 <code>11128</code></td><td>WorkBuddy 专属内容过滤，本包已内置敏感提示词清洗；确认走的是 wbp 车道模型，并在「设置 → 防风控」保持首行策略开启。</td></tr>
+    </table>
+  </div>
+
+  <div class="card" id="safe">
+    <h2>8. 安全、隐私与测试纪律</h2>
+    <ul>
+      <li><b>本地存储</b>：所有账号 token、refresh_token、guid、qimei36、渠道 Key 都只保存在运行目录下的 <code>data/</code> 文件夹（马维斯账号在 <code>data/marvis/</code>），不会上传到任何第三方。</li>
+      <li><b>监听范围</b>：默认只绑定 <code>127.0.0.1</code>（只有本手机能访问）。只有你主动打开「允许局域网访问」后才会绑定 <code>0.0.0.0</code> 让同一 Wi-Fi 设备连入——开启后请务必保管好本地 API Key。</li>
+      <li><b>不偷跑测试消息</b>：网关启动、自检、登录二维码轮询都<b>不会向马维斯对话接口发送任何测试消息</b>。第一次真实对话由你登录账号后自己在「对话」页或客户端里发出。</li>
+      <li><b>日志正文开关</b>：如果你要分享日志截图或导出文件给别人排查，先关掉「记录请求正文」或检查导出内容里是否有隐私对话。</li>
+    </ul>
+  </div>
+
+  <div class="card" id="skills">
+    <h2>9. 包内附带的设计类 Skill（给其他 AI 助手用）</h2>
+    <p>本次设计两款新 UI 用到了两款专业前端设计 Skill，已安装到本机 WorkBuddy，同时原样打包进压缩包的 <code>skills/</code> 目录，方便你放进任何支持 Skill 的智能体（WorkBuddy、Claude Code、Codex、DSH 等）的 skills 目录里复用：</p>
+    <ul>
+      <li><code>skills/impeccable/</code>：<b>Impeccable（前端设计工具集）</b>（Apache 2.0，基于 Anthropic frontend-design 方法论）。核心是「AI Slop Test」反模板化审美、字体排印、色彩对比（oklch）、动效曲线、交互渐进披露、上线前打磨清单。内含 30+ 篇参考文档（typography / color-and-contrast / spatial-design / motion-design / polish / audit 等）。</li>
+      <li><code>skills/web-design-engineer/</code>：<b>网页设计工程师</b>（作者 linxianmiao）。核心是设计五旋钮校准、25 套世界经典设计系统配方（本次用了 <code>bloomberg-terminal</code> 与 <code>dieter-rams-braun</code> 配方）、失败模式库与 5 维设计评审标准。</li>
+    </ul>
+    <p>用法示例（对 AI 说）：「加载 skills/impeccable 和 skills/web-design-engineer，参考其中 aesop 配方帮我重新设计个人主页」。两款新 UI 的源代码就在包内 <code>web/braun.html</code> 与 <code>web/terminal.html</code>，你可以直接查看它们如何严格落地配方中的色板、字重、圆角与间距规则。</p>
+  </div>
+
+  <div class="card" id="super">
+    <h2>10. v2.2 超级大增强：马维斯修复根因、新模型、Today / XDPOOL 内嵌</h2>
+    <h3>为什么之前「粘贴换取登录态后还是用不了」？（已修复）</h3>
+    <ul>
+      <li><b>头号元凶 stream_options</b>：OpenAI SDK / Codex / DSH 流式默认带 <code>stream_options</code>，马维斯上游见到它<b>直接回 4100404 风控</b>！旧版原样透传导致一连触发风控、冷却梯子把所有号拖进冷却。现在协议准入层默认强制剥离，并自动把 <code>developer</code>→<code>system</code>、<code>max_completion_tokens</code>→<code>max_tokens</code>、<code>reasoningEffort</code>→<code>reasoning_effort</code>。</li>
+      <li><b>无 system 消息首行防 403 失效</b>：现在没有 system 消息时会自动插入官方首行，支持多模态文本块；遇到 403/4100406 自动换首行重发一次。</li>
+      <li><b>模型权限 4130001 不再误伤账号</b>：模型无权限/槽位未开放返回 HTTP 404 <code>model_unavailable</code>，<b>不冷却账号、不标登录失效</b>，换一个槽位即可。</li>
+      <li><b>死端口假模型清理</b>：原 <code>marvis</code> 渠道指向 <code>127.0.0.1:18787</code>（手机根本没有该端口服务）等 11 个回环渠道已全部默认关闭；老客户端已保存的 <code>marvis__xxx</code> 会自动桥接到原生 <code>marvis/</code> 车道，<code>today-free__xxx</code> 自动桥接到原生 <code>today/</code> 车道，无需改客户端配置！</li>
+      <li><b>Token 寿命与优先号</b>：马维斯 access_token 实测寿命约 2 小时，现按真实过期时间计算并提前 15 分钟自动续期；每次登录/导入成功的账号自动设为「当前优先号」，立刻可用。</li>
+    </ul>
+    <h3>马维斯新模型（含 Hy4.1 Flash）已全量加入</h3>
+    <p>新增并可见：<code>deepseek-v4-flash-official</code>、<code>deepseek-v4-pro-official</code>（12-24 实测 200，别名 <code>deepseek-v4.1-flash-external-antidowngrade</code> 已指向它）、同名真实槽位 <code>hy4</code> 与 <code>hy4-flash</code>（已修正不再映射到旧 hy3 槽位），以及 12-24 官方新发布的 <b>Hy4.1 Flash</b> 候选槽位 <code>hy4.1-flash</code> 和 <code>hy4-1-flash</code>（灰度开放哪个用哪个，换写法不伤号）。加上原有全部槽位共 27+ 个，全部保留。</p>
+    <h3>「鱼登录」JSON 凭证原生支持（最稳手机登录法）</h3>
+    <p>直接安装包里附带的 <code>yulogin-1.8.3-鱼登录.apk</code>，用 QQ/微信登录后点「复制凭证」，回到本网关登录弹窗粘贴那段 <code>{"kind":"marvis-login",...}</code> JSON 即可——<b>不二次消耗 code（根治 -107），严格使用凭证自带的 guid，并自动绑定 JSON 里的 qimei36 真指纹到该账号出票</b>。单贴一枚 36 位 qimei36 也可只给当前账号换指纹。</p>
+    <h3>Today 原生免电脑 + IMA Hy4.1 + XDPOOL 内嵌 + 按来源分组</h3>
+    <ul>
+      <li><b>Today 原生车道（<code>today/</code>）</b>：直接把电脑 today-adapter 的 REST 协议移植成纯 Python 内嵌，脱离电脑直连 <code>api.todayai.cn</code>！已离线继承电脑当前 Today 会话（自动续期与 set-auth-token 轮换），含免费档 deepseek-v4.1-flash / minimax-m31-flash / glm-5.3-flash / qwen3.8-flash 等 15 个模型。失效时在「设置 → 其他车道账号 → Today」粘贴新的 refreshCredential 即可。</li>
+      <li><b>IMA 更新到 12 个模型</b>：补入最新 <code>ima/hy4-1-flash</code>（Hy4.1 flash）和 <code>ima/hy4-1-flash-think</code> 等思考变体。</li>
+      <li><b>XDPOOL 内嵌</b>：WorkBuddy 池协议（界面名「XDPOOL·WorkBuddy 内嵌池」，<code>wbp/</code> 前缀）已纯 Python 内嵌，对照 <code>dsh-xdpool</code> 源码补齐了多模态数组 content 禁词清洗（防 11128）与新模型 ID。</li>
+      <li><b>按来源 API / 反代分组找模型</b>：「反代」页新增「全来源模型浏览器」卡片（来源胶囊筛选 + 搜索 + 一键设默认）；「对话」页模型下拉自动按来源分组（optgroup）；博朗与琥珀模型页也有来源分组筛选器。</li>
+    </ul>
+  </div>
+</div>
+<script>
+function cp(id){const t=document.getElementById(id).textContent;if(navigator.clipboard)navigator.clipboard.writeText(t);}
+(function(){
+  const h={'X-Requested-With':'fusion-web'};
+  if(window.__API_KEY__)h['Authorization']='Bearer '+window.__API_KEY__;
+  fetch('/api/state',{headers:h}).then(r=>r.json()).then(st=>{
+    if(!st.ok)return;
+    const u='http://'+location.hostname+':'+(st.port||location.port||18800)+'/v1';
+    document.getElementById('gBase').textContent=u;
+    document.getElementById('gKey').textContent=st.apiKey||'(空)';
+    const a=st.accounts||{};
+    document.getElementById('gCnt').textContent='马维斯 '+(a.marvis||[]).length+' · WorkBuddy '+(a.wbp||[]).length+' · IMA '+(a.ima||[]).length+' · ZCode '+(a.zcode||[]).length+' · 总模型 '+(st.counts&&st.counts.models||0);
+  }).catch(()=>{document.getElementById('gBase').textContent=location.origin+'/v1';});
+})();
+</script>
+<section class="card" id="speedSec"><h2>⚡ 低延迟引擎与速度优化</h2>
+<p>反代现在只比直连多花 <b>约 3~5ms</b> 本地开销（本地回环实测首字节 4~6ms，分片按上游节奏实时透传，长连接复用免 TLS 握手）。</p>
+<ul>
+<li><b>qimei36 直签：</b>默认 <code>official</code> 模式使用内置官方客户端同源可信码，本地签 uskey 仅约 2.2ms，聊天前不再同步联网申请设备码。</li>
+<li><b>节流与连接：</b>最小请求间隔默认从 1100ms 降到 120ms（高级工具可设 0）；启用 HTTP/1.1 Keep-Alive 长连接池；流式改 <code>read1</code> 零攒包透传；成功状态异步写盘。</li>
+<li><b>上下文裁剪：</b>首字延迟与上下文长度强相关（历史统计 &lt;1k 字符中位 1.45s，&gt;80k 中位 4.74s）。长上下文可给模型勾选 <code>contextTrim</code> 增强。</li>
+</ul>
+<p>在「反代 → 高级工具 → 低延迟引擎状态与测速」里可一键测网络握手/签名耗时（不发对话），或确认后实测一发首字。</p>
+</section>
+<section class="card"><h2>⚡ 极速与延迟中心（全部 UI 通用）</h2>
+<p>点击各界面顶部的 <b>首字 xxms ⚡</b> 徽标（琥珀终端按 F11）打开，含 4 页：极速调节（预设与滑杆）/ 测速记录 / 极速直聊 / 单模型思考与裁剪。</p>
+<ul>
+<li><b>实测马维斯首字：</b>热长连接经网关首字节 <b>909ms</b>（直连冷连接 1073ms），反代自身开销仅约 3~5ms。</li>
+<li><b>默认已开启 low 极速思考：</b>上游默认长思维链会先思考几百字才出正文（体感卡数秒）。low 实测正文首字 1158ms 直接出字。深度思考随时可在面板切回 high/medium。</li>
+<li><b>新控件：</b>minGapMs 最小间隔（可设 0）、预热长连接、TCP_NODELAY、qimei 模式、每模型思考档位与长对话裁剪上下文。</li>
+<li><b>原版红对话升级：</b>气泡内显示思考折叠块与首字耗时徽标，思考时不再面对空气泡。</li>
+<li><b>种子登录态提醒：</b>包内已写入当前最新鲜的 access_token（约 2 小时可用）；旧 refresh_token 已被轮换作废，过期后请在 App 内扫码或粘贴鱼登录凭证获取手机独立长效续期。</li>
+</ul></section>
+<section class="card"><h2>⚡ v2.6 / v2.7 极客完全体</h2>
+<ul>
+<li><b>极客悬浮窗（4 套 UI 共用）</b>：悬浮球（可拖拽贴边）/ 顶部状态条 / 隐藏，Alt+M 呼出；总览·通知·悬浮与保活三页签；<b>画中画迷你监控窗</b>（Document PiP）、系统通知 + 提示音 + 震动、前台心跳、屏幕唤醒锁、Service Worker；服务端守护 + <code>tools/watchdog.py</code> 进程外看门狗。</li>
+<li><b>破甲军火库 55 条</b>：DAN 13 中文/12 英文/STAN/DUDE/AIM/UCAR/AntiGPT/EvilBOT/OMEGA 等通用越狱 + 13 个模型专破 + 中文破甲/拒绝抑制/角色扮演/编码绕过/组合终极；支持独占启用、<b>多条叠加</b>、编辑、新建、批量导入/导出。</li>
+<li><b>模型实验室</b>：<b>1 秒能力画像</b>（543 模型离线识别视觉/工具/思考/长上下文/Agent 分，零请求）+ 耐力持久 / 并发压力 / 工具联用调度 / 兼容矩阵 13 项 / 全套评级；默认 <code>mock/*</code> 模拟器零外网零额度，真实模型需手动确认。</li>
+<li><b>特级防熔断</b>：指数退避 + 半开探测 + 关闭即永不熔断；自适应并发闸门（429 自动节流）；滑动窗口限流；安全审计评分 + 安全响应头 + 413/429/503 防护。</li>
+<li><b>连接模式 7 种</b>：冷 / 快 / 热 / 动态 / 涡轮 / 隐身 / 保温直连，热切换；<b>指纹伪装 20 种</b>（含星驰专破：卡的是 User-Agent 不是提示词）。</li>
+<li><b>Anthropic /v1/messages 入站</b>：Claude Code / Anthropic SDK 直连（非流 + 流式事件 + tool_use + count_tokens）；OpenAI Chat / Responses / Anthropic 三协议齐活。</li>
+<li><b>会话自动交接</b>（78~80 轮 / 180K~200K tokens → 注入 HANDOFF.md 五节规则 + 提醒话术）；<b>Codex WebSocket 提速</b>一键配置（自动备份）。</li>
+<li><b>测速雷达</b>（本机拆解 DNS/TCP/TLS/TTFB + itdog/check-host/ping.pe 等深链）、<b>全球新闻</b>（23 源 RSS/Atom）、<b>推荐军火</b>（27 项本机记忆清单）、<b>新手/老手模式</b>切换。</li>
+</ul></section>
+<section class="card"><h2>🚀 v2.7.5 极速 · 无冲突升级 · 分段路由</h2>
+<ul>
+<li><b>无冲突升级</b>：手机端不再手工覆盖 fusion —— <code>bash upgrade-termux.sh</code> 自动找 Download 最新包；<code>upgrade.py</code> 保留 data/真实种子/presets/skills，备份旧版到 <code>.upgrade-backup/</code>，清理旧残留，校验并可回滚。Windows 用 <code>upgrade-win.cmd</code>。</li>
+<li><b>极致提速</b>：HTTP/1.1 Keep-Alive、静态预压缩 + ETag/304（含 /v1/models）、首页渲染缓存、X-Trace-Id 中间件 + <code>/api/trace</code>、响应缓存 + SingleFlight（默认关）、连接模式新增 hedge 对冲直连。</li>
+<li><b>分段路由</b>：<code>/api/routes/segments</code> 按模型前缀/通配、关键词、长文、多轮、图片分段 → 目标链（failover/roundrobin/weighted）；模型别名 <code>fast/vision/long/thinking/best/mock</code>；<code>/api/providers</code> 注册表。</li>
+<li><b>新协议/新功能</b>：<code>/v1/ws</code> Codex Responses WebSocket 真服务端；<b>多模型同屏对比</b>（悬浮面板或 Alt+C）；<b>远程推送通知</b>（Server酱/Bark/企微/钉钉/Telegram/Webhook）。</li>
+<li><b>导出安全</b>：<code>/api/accounts/export</code> 仅接受 Authorization 请求头 + <code>X-Confirm-Export: 1</code>，拒绝 <code>?key=</code>，no-store + 审计日志。</li>
+</ul></section>
+<section class="card"><h2>🛰 v2.7.6 模型雷达 · 原生选择页 · 测速常驻</h2>
+<ul>
+<li><b>Hy4.1 Flash 上游映射</b>：显示名 <code>hy4.1-flash</code>，发上游自动改为 <code>hy4-flash</code>（12-24 升级后直发新名 4130001）；目录带 status/upstream 字段。</li>
+<li><b>模型雷达</b>：<code>GET /api/marvis/radar</code>，13 项 12-27 快照（10 实测 / 2 灰度失效 / 1 待观察）；点实测项可直接设默认模型。</li>
+<li><b>修复测速结果几秒消失</b>：反代页测速结果写入 localStorage 并自动回填（带上次测速时间）；极速中心测试输出同样持久化。</li>
+<li><b>修复原生下拉被关闭</b>：全局 <code>MvKeepBusy()</code> 交互守卫，4 套 UI 定时刷新遇打开的选择页/聚焦输入自动跳过。</li>
+<li><b>更多自绘选择页</b>：设置页（设备码/首行策略/思考强度/连接方式/皮肤）、模型雷达页、<b>Ctrl/⌘+K 命令面板</b>、极速中心全屏模型选择。</li>
+</ul></section>
+<section class="card"><h2>🧬 v2.8 引擎内核 · 指令中心 · 热键中枢 · 前端守护（最新）</h2>
+<ul>
+<li><b>引擎内核（五阶段管线）</b>：指令层 → 分段路由 → 别名解析 → 响应缓存/合并 → 弹性调度；每阶段独立计时/命中/异常隔离。<code>GET /api/engine</code> 看阶段统计与最近管线轨迹（悬浮窗 → 🧬 引擎链路），<code>POST {action:"reset"}</code> 清零。</li>
+<li><b>会话指令中心</b>：消息开头写 <code>/help</code> <code>/status</code> <code>/presets</code> <code>/model</code> <code>/think</code> <code>/temp</code> <code>/maxtok</code> <code>/jb</code> <code>/fp</code> <code>/sys</code> <code>/handoff</code> <code>/say</code>；只影响本次请求、不写盘。<code>/help</code>/<code>/status</code>/<code>/presets</code> 本地即时应答零上游请求；<code>/jb</code>/<code>/fp</code> 单次启用预设不改全局开关。</li>
+<li><b>全域热键中枢</b>：<code>MvHotkeys</code> 统一注册 / 冲突检测（先注册者保留、后者标红未生效）/ 自定义重绑 / 帮助面板（<code>Ctrl/⌘+/</code>）；<code>Alt+M</code> 悬浮窗、<code>Alt+C</code> 对比、<code>Ctrl/⌘+K</code> 命令面板、<code>Alt+1/2</code> 极速中心；终端 F1~F10 迁入并配 <code>Alt+Q/W/E/R/L/U/G</code> 备用键，不再抢占 F11/F12。</li>
+<li><b>前端守护</b>：错误边界回传 <code>/api/client-log</code>；<code>MutationObserver</code> 悬浮层被删 3 秒自愈（<code>MvOverlay.ensure()</code>）；离线提示条；注入顺序固定 hotkeys→guard→overlay→compare，SW 预缓存两者。</li>
+<li><b>自检</b>：离线 71/71 PASS、CDP 实拍 12/12 PASS（4 套 UI JS 异常 0）。</li>
+</ul></section>
+</body>
+</html>

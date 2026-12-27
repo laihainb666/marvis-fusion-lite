@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0E1A">
+<title>MARVIS TERM · 琥珀数据终端</title>
+<style>
+:root{--bg:#0A0E1A;--s1:#11172A;--s2:#1A2138;--am:#FFA02F;--up:#00B96B;--dn:#F23645;--mut:#5E6680;--tx:#E8ECF4;--ln:#2A3050}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-radius:0!important}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:"JetBrains Mono","IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC",monospace;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+a{color:var(--am);text-decoration:none}
+button,input,select,textarea{font-family:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+.am{color:var(--am)}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.tx{color:var(--tx)}
+.ticker-wrap{background:var(--am);color:#0A0E1A;overflow:hidden;height:22px;line-height:22px;font-weight:700;white-space:nowrap;position:sticky;top:0;z-index:95}
+.ticker-in{display:inline-block;animation:tick 28s linear infinite;padding-left:8px}
+@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.cmdtop{background:var(--s1);border-bottom:1px solid var(--ln);padding:6px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmdtop .k{background:var(--s2);border:1px solid var(--ln);color:var(--am);padding:1px 6px;font-size:11px}
+.hint-bar{color:var(--mut);font-size:11px;padding:4px 8px;border-bottom:1px solid var(--ln);background:var(--bg)}
+.wrap{max-width:860px;margin:0 auto;padding:6px 6px 76px}
+.pane{background:var(--s1);border:1px solid var(--ln);margin-bottom:6px}
+.pane-h{background:var(--s2);color:var(--am);font-weight:700;font-size:11px;padding:4px 8px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;letter-spacing:.5px}
+.pane-b{padding:6px 8px}
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t td,table.t th{padding:4px 6px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}
+table.t th{color:var(--mut);font-weight:400;background:var(--bg);font-size:11px}
+table.t tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.kbtn{background:var(--s2);color:var(--am);border:1px solid var(--ln);padding:2px 7px;cursor:pointer;font-size:11px;line-height:1.4}
+.kbtn:hover{background:var(--am);color:#0A0E1A}
+.kbtn.pri{background:var(--am);color:#0A0E1A;font-weight:700;border-color:var(--am)}
+.kbtn.grn{color:var(--up)}.kbtn.red{color:var(--dn)}
+.flash{animation:fl 0.07s linear 2}
+@keyframes fl{0%{background:#2A3050}100%{background:transparent}}
+input[type=text],input[type=number],select{background:var(--bg);color:var(--tx);border:1px solid var(--ln);padding:4px 6px;outline:none}
+input:focus,select:focus{border-color:var(--am)}
+.page{display:none}.page.on{display:block}
+.bbar{position:fixed;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--am);z-index:90;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bbar-in{max-width:860px;margin:0 auto;display:flex;overflow-x:auto}
+.bb{flex:1;min-width:72px;background:var(--s1);color:var(--tx);border:0;border-right:1px solid var(--ln);padding:7px 4px;font-size:11px;cursor:pointer;line-height:1.3}
+.bb span{display:block;color:var(--am);font-weight:700;font-size:10px}
+.bb.on{background:var(--am);color:#0A0E1A}.bb.on span{color:#0A0E1A}
+.toast-t{position:fixed;left:10px;right:10px;bottom:64px;max-width:640px;margin:0 auto;background:var(--am);color:#0A0E1A;font-weight:700;padding:7px 10px;font-size:12px;z-index:200;display:none;border:1px solid #0A0E1A}
+.logrow{padding:4px 6px;border-bottom:1px solid var(--ln);font-size:11px;line-height:1.45}
+.chk{display:inline-flex;align-items:center;gap:4px;background:var(--s2);border:1px solid var(--ln);padding:3px 6px;margin:2px;cursor:pointer;color:var(--tx)}
+.chk input{accent-color:var(--am);margin:0}
+.chk.on{border-color:var(--am);color:var(--am)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+</head>
+<body>
+
+<div class="ticker-wrap"><div class="ticker-in" id="tickerTxt">MARVIS GATEWAY TERMINAL BOOTING...</div></div>
+
+<div class="cmdtop">
+  <span class="am" style="font-weight:700">MV/TERM&gt;</span>
+  <span class="k">F1:仪表</span><span class="k">F2:模型</span><span class="k">F3:日志</span><span class="k">F4:设置</span>
+  <span class="k" style="cursor:pointer" onclick="openAutoLogin('QC')">F5:扫码登录</span>
+  <span class="k" style="cursor:pointer" onclick="openUiSwitcher()">F9:切换UI</span>
+  <span class="k" style="cursor:pointer" onclick="openGuide()">F10:指南</span>
+  <span class="mut" style="margin-left:auto" id="reqCnt">REQ:0</span>
+</div>
+<div class="hint-bar">物理键盘可直接按 F1~F10；手机点底部指令栏或上方快捷键。桌面端 Esc 关闭弹窗。</div>
+
+<div class="wrap">
+
+  <!-- F1 仪表 -->
+  <section class="page on" id="pg-0">
+    <div class="pane">
+      <div class="pane-h"><span>▌SYS.STATUS 服务控制</span><span id="bootMsH">BOOT --</span></div>
+      <div class="pane-b">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <div class="am" style="font-size:14px;font-weight:700" id="sysStateTxt">STATUS: INIT</div>
+            <div class="mut" id="sysSubTxt" style="margin-top:2px">connecting...</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="kbtn pri" id="pwrBtn" onclick="togglePower()">[STOP]</button>
+            <button class="kbtn" onclick="GET('/api/boot').then(r=>{if(r.ok)renderAll()})">[REFRESH]</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          <button class="kbtn pri" onclick="openAutoLogin('QC')">+ QQ扫码自动登录</button>
+          <button class="kbtn" onclick="openAutoLogin('WX')">+ 微信扫码自动登录</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌NET.ENDPOINT 接口参数</span><button class="kbtn" onclick="copyT(baseUrl())">COPY URL</button></div>
+      <table class="t">
+        <tr><th>KEY</th><th class="r">VALUE</th></tr>
+        <tr><td class="mut">BASE_URL</td><td class="r am" id="tUrl">—</td></tr>
+        <tr><td class="mut">API_KEY</td><td class="r" id="tKey">—</td></tr>
+        <tr><td class="mut">LAN_MODE</td><td class="r"><button class="kbtn" id="lanBtn" onclick="toggleLan()">OFF</button></td></tr>
+        <tr><td class="mut">DEF_MODEL</td><td class="r" id="tDefM">—</td></tr>
+        <tr><td class="mut">SIGN_MODE</td><td class="r">LOCAL_USKEY+QIMEI36</td></tr>
+      </table>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌POOL.MARVIS 马维斯账号矩阵</span><span class="am" id="poolN">0</span></div>
+      <div style="overflow-x:auto">
+      <table class="t">
+        <thead><tr><th>ID / OPENID</th><th class="r">STATE</th><th class="r">ACTION</th></tr></thead>
+        <tbody id="acctRows"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- F2 模型 -->
+  <section class="page" id="pg-1">
+    <div class="pane">
+      <div class="pane-h"><span>▌MV.SLOTS 马维斯全模型槽位</span><span id="slotCnt">--</span></div>
+      <div class="pane-b" style="border-bottom:1px solid var(--ln)">
+        <div style="display:flex;gap:6px;margin-bottom:6px">
+          <input type="text" id="mq" placeholder="> FILTER_SLOT..." oninput="renderModels()" style="flex:1">
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="kbtn" onclick="bulkM('native_all')">&gt; NATIVE_ALL (零改包)</button>
+          <button class="kbtn" onclick="bulkM('all_on')">&gt; ALL_ENABLE</button>
+        </div>
+      </div>
+      <div id="modelList"></div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌SRC.BROWSER 按来源/API分组找模型</span><span class="am" id="srcCntT"></span></div>
+      <div class="pane-b" style="border-bottom:1px solid var(--ln)">
+        <select id="srcSelT" onchange="renderSrcT()" style="width:100%"></select>
+      </div>
+      <div id="srcListT" style="max-height:420px;overflow:auto"></div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌LANES.OTHER 其他车道概览</span></div>
+      <table class="t">
+        <tr><td class="mut">WORKBUDDY / IMA / ZCODE</td><td class="r" id="otherPools">—</td></tr>
+        <tr><td class="mut">CHANNELS / MODELS</td><td class="r am" id="chModels">—</td></tr>
+      </table>
+      <div class="pane-b mut" style="font-size:11px">模型分组、渠道 Key 与功能开关预设完整编辑器位于「经典控制台」及「原版红 · 设置」，本终端直接开放所有后端接口。</div>
+    </div>
+  </section>
+
+  <!-- F3 日志 -->
+  <section class="page" id="pg-2">
+    <div class="pane">
+      <div class="pane-h"><span>▌LOG.STREAM 实时日志流</span><span class="am" id="logN">0</span></div>
+      <div class="pane-b" style="border-bottom:1px solid var(--ln);display:flex;gap:4px;flex-wrap:wrap">
+        <button class="kbtn lf on" data-f="ALL" onclick="setLf('ALL')">ALL</button>
+        <button class="kbtn lf" data-f="REQ" onclick="setLf('REQ')">REQ</button>
+        <button class="kbtn lf" data-f="WARN" onclick="setLf('WARN')">WARN</button>
+        <button class="kbtn lf" data-f="ERR" onclick="setLf('ERR')">ERR</button>
+        <button class="kbtn lf" data-f="BOOT" onclick="setLf('BOOT')">BOOT</button>
+        <span style="flex:1"></span>
+        <a class="kbtn" href="/api/logs/export" target="_blank" style="text-decoration:none">EXPORT</a>
+        <button class="kbtn red" onclick="POST('/api/logs',{action:'clear'}).then(loadLogs)">CLR</button>
+      </div>
+      <div id="logBox" style="max-height:62vh;overflow:auto"></div>
+    </div>
+  </section>
+
+  <!-- F4 设置 -->
+  <section class="page" id="pg-3">
+    <div class="pane">
+      <div class="pane-h"><span>▌UI.SELECT 界面皮肤切换</span></div>
+      <div class="pane-b">
+        <div class="grid2">
+          <button class="kbtn" onclick="goUi('marvis')">01 MARVIS_RED 原版红</button>
+          <button class="kbtn" onclick="goUi('classic')">02 CLASSIC 经典控制台</button>
+          <button class="kbtn" onclick="goUi('braun')">03 BRAUN 博朗工业仪表</button>
+          <button class="kbtn pri" onclick="goUi('terminal')">04 AMBER 琥珀终端(当前)</button>
+        </div>
+        <button class="kbtn" style="width:100%;margin-top:6px;padding:7px" onclick="openGuide()">&gt; OPEN_FULL_MANUAL 打开内置完整使用指南</button>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌RISK.POLICY 风控与设备码</span></div>
+      <div class="pane-b">
+        <div class="mut" style="margin-bottom:4px">QIMEI36 MODE</div>
+        <div style="display:flex;gap:4px;margin-bottom:10px">
+          <button class="kbtn" id="qmF" onclick="saveMs({qimeiMode:'fresh'})">FRESH 每次新码</button>
+          <button class="kbtn" id="qmX" onclick="saveMs({qimeiMode:'fixed'})">FIXED 固定码</button>
+        </div>
+        <div class="mut" style="margin-bottom:4px">FIRST_LINE_MODE</div>
+        <div style="display:flex;gap:4px;margin-bottom:10px">
+          <button class="kbtn" id="flB" onclick="saveMs({firstLineMode:'blocked'})">BLOCKED</button>
+          <button class="kbtn" id="flA" onclick="saveMs({firstLineMode:'always'})">ALWAYS</button>
+          <button class="kbtn" id="flO" onclick="saveMs({firstLineMode:'off'})">OFF</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="mut">MIN_GAP_MS</span>
+          <input type="number" id="gapV" value="1100" style="width:84px">
+          <button class="kbtn pri" onclick="saveMs({minGapMs:parseInt(document.getElementById('gapV').value)||1100})">APPLY</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌PC.SYNC 电脑免扫码拉号</span></div>
+      <div class="pane-b">
+        <div style="display:flex;gap:4px">
+          <input type="text" id="pcH" placeholder="电脑IP 如 192.168.1.100" style="flex:1">
+          <button class="kbtn pri" onclick="pullPc()">SYNC</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-h"><span>▌ERR.CODES 错误码表</span></div>
+      <table class="t">
+        <tr><td class="dn">4100404</td><td>设备/出口风控 → 自动冷却切号</td></tr>
+        <tr><td class="am">4100406/403</td><td>首行过滤 → 自动换官方首行重发</td></tr>
+        <tr><td class="am">401/4100403</td><td>Token 过期 → 自动 refresh，失败重扫码</td></tr>
+        <tr><td class="mut">4130001</td><td>免费号无该模型权限 → 换免费槽位</td></tr>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<nav class="bbar"><div class="bbar-in">
+  <button class="bb on" data-b="0" onclick="setP(0)"><span>F1</span>仪表</button>
+  <button class="bb" data-b="1" onclick="setP(1)"><span>F2</span>模型</button>
+  <button class="bb" data-b="2" onclick="setP(2)"><span>F3</span>日志</button>
+  <button class="bb" data-b="3" onclick="setP(3)"><span>F4</span>设置</button>
+  <button class="bb" onclick="openAutoLogin('QC')"><span>F5</span>扫码</button>
+  <button class="bb" onclick="openUiSwitcher()"><span>F9</span>换UI</button>
+  <button class="bb" onclick="openGuide()"><span>F10</span>指南</button>
+</div></nav>
+
+<div class="toast-t" id="toastBox"></div>
+
+<script>
+const API_KEY = "__INJECT_API_KEY__" || window.__API_KEY__ || "";
+let ST=null, BS=null, LOGS=[], LF='ALL', CURP=0, LAST_REQ=-1;
+const OPEN_ENH=new Set();
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(m){const t=document.getElementById('toastBox');t.textContent='>> '+m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);}
+async function api(p,m,b){const h={'X-Requested-With':'fusion-web'};if(API_KEY)h['Authorization']='Bearer '+API_KEY;if(b!==undefined){h['Content-Type']='application/json';b=JSON.stringify(b);}const r=await fetch(p,{method:m||'GET',headers:h,body:b});return r.json();}
+function GET(p){return api(p,'GET');}
+function POST(p,b){return api(p,'POST',b||{});}
+function copyT(s){if(navigator.clipboard)navigator.clipboard.writeText(s).then(()=>toast('COPIED '+s));}
+function baseUrl(){return 'http://'+(ST&&ST.lanEnabled&&!location.hostname.startsWith('127.')?location.hostname:'127.0.0.1')+':'+((ST&&ST.port)||location.port||18800)+'/v1';}
+function goUi(k){localStorage.setItem('fusion_ui_skin',k);location.href='/ui/'+k;}
+function setP(n){
+  CURP=n;
+  for(let i=0;i<4;i++)document.getElementById('pg-'+i).classList.toggle('on',i===n);
+  document.querySelectorAll('.bb[data-b]').forEach(b=>b.classList.toggle('on',Number(b.getAttribute('data-b'))===n));
+  if(n===2)renderLogs();
+}
+(function(){
+  function escClose(){['mvLwMask','mvUiMask','mvGuideMask'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.remove('lw-open','mv-open');});}
+  function bindTermHotkeys(){
+  if(window.MvHotkeys){
+    var keys=[
+      ['f1','终端 · 总览 Tab','alt+q',function(){setP(0);}],
+      ['f2','终端 · 模型 Tab','alt+w',function(){setP(1);}],
+      ['f3','终端 · 日志 Tab','alt+e',function(){setP(2);}],
+      ['f4','终端 · 设置 Tab','alt+r',function(){setP(3);}],
+      ['f5','终端 · 扫码登录','alt+l',function(){openAutoLogin('QC');}],
+      ['f9','终端 · 切换 UI 皮肤','alt+u',function(){openUiSwitcher();}],
+      ['f10','终端 · 使用指南','alt+g',function(){openGuide();}]
+    ];
+    keys.forEach(function(k){
+      window.MvHotkeys.register('term-'+k[0], k[0], k[1]+'（F 键可能被浏览器保留，推荐 '+k[2]+'）', k[3], {group:'终端'});
+      window.MvHotkeys.register('term-'+k[0]+'-alt', k[2], k[1], k[3], {group:'终端'});
+    });
+    window.MvHotkeys.register('term-esc','escape','终端 · 关闭当前弹层',escClose,{group:'终端',priority:-5});
+  } else {
+    window.addEventListener('keydown',e=>{
+      if(e.key==='F1'){e.preventDefault();setP(0);}
+      else if(e.key==='F2'){e.preventDefault();setP(1);}
+      else if(e.key==='F3'){e.preventDefault();setP(2);}
+      else if(e.key==='F4'){e.preventDefault();setP(3);}
+      else if(e.key==='F5'){e.preventDefault();openAutoLogin('QC');}
+      else if(e.key==='F9'){e.preventDefault();openUiSwitcher();}
+      else if(e.key==='F10'){e.preventDefault();openGuide();}
+      else if(e.key==='Escape'){escClose();}
+    });
+  }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bindTermHotkeys); else bindTermHotkeys();
+})();
+
+async function refresh(){
+  try{
+    const [st,bs]=await Promise.all([GET('/api/state'),GET('/api/boot')]);
+    if(st.ok){ST=st;}
+    if(bs.ok)BS=bs.boot;
+    renderAll();
+  }catch(e){document.getElementById('sysStateTxt').textContent='ERR: '+e.message;}
+}
+async function loadLogs(){
+  const r=await GET('/api/logs');
+  if(r.ok){LOGS=r.entries||[];renderLogs();}
+}
+function renderAll(){
+  if(!ST)return;
+  if(window.MvKeepBusy&&window.MvKeepBusy())return;
+  const paused=!!ST.servicePaused, bootOk=BS?BS.done:true;
+  const run=!paused&&bootOk;
+  document.getElementById('sysStateTxt').textContent=paused?'STATUS: PAUSED (STANDBY)':(bootOk?'STATUS: ONLINE / OPTIMIZED':'STATUS: BOOTING '+(BS?BS.progress:0)+'%');
+  document.getElementById('sysStateTxt').className=run?'up':'am';
+  document.getElementById('sysStateTxt').style.color=run?'var(--up)':'var(--am)';
+  document.getElementById('sysSubTxt').textContent=baseUrl()+' · 本地 uskey 出票 · 账号池自动梯子';
+  document.getElementById('pwrBtn').textContent=paused?'[START]':'[STOP]';
+  document.getElementById('bootMsH').textContent='BOOT '+(BS&&BS.totalMs!=null?BS.totalMs+'ms':'--');
+  document.getElementById('reqCnt').textContent='REQ:'+(ST.requestCount||0);
+  if(LAST_REQ>=0&&ST.requestCount!==LAST_REQ){const el=document.getElementById('reqCnt');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
+  LAST_REQ=ST.requestCount||0;
+
+  const items=['MV-GW ● '+(run?'ONLINE':'STANDBY'),'ADDR '+baseUrl(),'SLOTS '+((ST.mvCatalog||[]).filter(x=>x.enabled).length)+'/'+(ST.mvCatalog||[]).length,'POOL '+((ST.accounts&&ST.accounts.marvis||[]).length)+' ACCTS','MODELS '+((ST.counts||{}).models||0),'REQ '+ST.requestCount,'LOCAL USKEY ENGINE READY'];
+  const half=items.join('   ///   ')+'   ///   ';
+  document.getElementById('tickerTxt').textContent=half+half;
+
+  document.getElementById('tUrl').textContent=baseUrl();
+  document.getElementById('tKey').textContent=ST.apiKey||'NONE';
+  document.getElementById('lanBtn').textContent=ST.lanEnabled?'ON (0.0.0.0)':'OFF (127.0.0.1)';
+  document.getElementById('tDefM').textContent=ST.defaultModel||'—';
+  document.getElementById('tDefM').style.fontSize='11px';
+
+  const list=(ST.accounts&&ST.accounts.marvis)||[];
+  document.getElementById('poolN').textContent=list.length+' ACCTS';
+  document.getElementById('acctRows').innerHTML=list.length?list.map(a=>{
+    let stH=a.disabled?'<span class="mut">OFF</span>':(a.needsLogin?'<span class="dn">RELOGIN</span>':(a.riskCooldownMs>0?'<span class="am">COOL '+Math.ceil(a.riskCooldownMs/60000)+'m</span>':'<span class="up">READY</span>'));
+    const act=a.id===ST.activeMarvisId;
+    return '<tr><td><span class="am">'+(a.loginType==='2'?'WX':'QQ')+'</span> '+esc(a.openidTail)+(act?' <span class="up">*</span>':'')+'</td>'+
+      '<td class="r">'+stH+'</td>'+
+      '<td class="r" style="white-space:nowrap">'+
+        (act?'':'<button class="kbtn" onclick="POST(\'/api/accounts/active\',{id:\''+a.id+'\'}).then(refresh)">P</button> ')+
+        '<button class="kbtn" onclick="POST(\'/api/accounts/refresh\',{target:\'marvis\',id:\''+a.id+'\'}).then(refresh)">R</button> '+
+        '<button class="kbtn" onclick="togA(\''+a.id+'\','+(a.disabled?'true':'false')+')">'+(a.disabled?'ON':'OFF')+'</button> '+
+        '<button class="kbtn red" onclick="delA(\''+a.id+'\')">X</button>'+
+      '</td></tr>';
+  }).join(''):'<tr><td colspan="3" class="mut">EMPTY POOL — 点上方 QQ/微信扫码自动登录</td></tr>';
+
+  renderModels();
+  renderSrcT();
+  const ac=ST.accounts||{};
+  document.getElementById('otherPools').textContent='WBP:'+(ac.wbp||[]).length+' IMA:'+(ac.ima||[]).length+' ZC:'+(ac.zcode||[]).length;
+  document.getElementById('chModels').textContent=(ST.providers||[]).length+' / '+((ST.counts||{}).models||0);
+
+  const ms=ST.mvSettings||{};
+  document.getElementById('qmF').style.color=ms.qimeiMode!=='fixed'?'var(--up)':'var(--mut)';
+  document.getElementById('qmX').style.color=ms.qimeiMode==='fixed'?'var(--up)':'var(--mut)';
+  document.getElementById('flB').style.color=ms.firstLineMode==='blocked'?'var(--up)':'var(--mut)';
+  document.getElementById('flA').style.color=ms.firstLineMode==='always'?'var(--up)':'var(--mut)';
+  document.getElementById('flO').style.color=ms.firstLineMode==='off'?'var(--up)':'var(--mut)';
+  const gi=document.getElementById('gapV');if(document.activeElement!==gi)gi.value=ms.minGapMs||1100;
+}
+
+function renderModels(){
+  if(!ST)return;
+  const q=(document.getElementById('mq').value||'').toLowerCase();
+  const cat=(ST.mvCatalog||[]).filter(m=>!q||(m.slot+' '+m.label).toLowerCase().includes(q));
+  document.getElementById('slotCnt').textContent=cat.length+'/'+((ST.mvCatalog||[]).length);
+  const opts=ST.enhanceOptions||[];
+  document.getElementById('modelList').innerHTML=cat.map(m=>{
+    const enh=m.enhance||[], open=OPEN_ENH.has(m.slot);
+    return '<div style="border-bottom:1px solid var(--ln);padding:5px 8px">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">'+
+        '<div style="min-width:0"><span class="'+(m.enabled?'up':'mut')+'">['+(m.enabled?'ON ':'--')+']</span> <span class="'+(m.enabled?'tx':'mut')+'">'+esc(m.slot)+'</span></div>'+
+        '<div style="white-space:nowrap"><button class="kbtn" onclick="togM(\''+esc(m.slot)+'\','+(!m.enabled)+')">'+(m.enabled?'OFF':'ON')+'</button> <button class="kbtn '+(enh.length?'pri':'')+'" onclick="togEB(\''+esc(m.slot)+'\')">ENH:'+enh.length+'</button></div>'+
+      '</div>'+
+      (enh.length?'<div class="am" style="font-size:11px;margin-top:2px">ENH={' + enh.join(', ') + '}</div>':'<div class="mut" style="font-size:10px;margin-top:1px">MODE: NATIVE (纯原生直发)</div>')+
+      (open?'<div style="margin-top:4px">'+opts.map(o=>'<label class="chk '+(enh.includes(o.id)?'on':'')+'"><input type="checkbox" '+(enh.includes(o.id)?'checked':'')+' onchange="togE(\''+esc(m.slot)+'\',\''+o.id+'\',this.checked)">'+esc(o.name)+'</label>').join('')+'</div>':'')+
+    '</div>';
+  }).join('');
+}
+function togEB(s){if(OPEN_ENH.has(s))OPEN_ENH.delete(s);else OPEN_ENH.add(s);renderModels();}
+async function togM(slot,en){const r=await POST('/api/marvis/models',{slot,enabled:en});if(r.ok){ST.mvCatalog=r.catalog;renderModels();}}
+async function togE(slot,fid,on){const m=(ST.mvCatalog||[]).find(x=>x.slot===slot);const s=new Set(m.enhance||[]);if(on)s.add(fid);else s.delete(fid);const r=await POST('/api/marvis/models',{slot,enhance:Array.from(s)});if(r.ok){ST.mvCatalog=r.catalog;renderModels();}}
+async function bulkM(a){const r=await POST('/api/marvis/models',{action:a});if(r.ok){ST.mvCatalog=r.catalog;renderModels();toast('BULK OK');}}
+async function togglePower(){const next=ST&&!ST.servicePaused?true:false;await POST('/api/config',{servicePaused:next});refresh();toast(next?'SERVICE PAUSED':'SERVICE STARTED');}
+async function toggleLan(){if(!ST)return;const next=!ST.lanEnabled;await POST('/api/config',{lanEnabled:next});toast('REBINDING...');setTimeout(()=>{if(next&&ST.lanIp)location.href='http://'+ST.lanIp+':'+ST.port+'/ui/terminal';else location.reload();},1300);}
+function renderSrcT(){
+  const items=window.__ALLMODELS_T||[];
+  if(!items.length)return;
+  const groups={};
+  items.forEach(m=>{const g=m.group||'其他';(groups[g]=groups[g]||[]).push(m);});
+  const sel=document.getElementById('srcSelT');
+  const prev=sel.value;
+  const keys=Object.keys(groups);
+  sel.innerHTML=keys.map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+groups[k].length+')</option>').join('');
+  if(keys.includes(prev))sel.value=prev;
+  const list=groups[sel.value]||[];
+  document.getElementById('srcCntT').textContent=list.length+' IDS';
+  document.getElementById('srcListT').innerHTML=list.slice(0,80).map(m=>'<div style="display:flex;justify-content:space-between;gap:6px;padding:4px 8px;border-bottom:1px solid var(--ln)"><span style="word-break:break-all">'+esc(m.id)+'</span><button class="kbtn" data-m="'+esc(m.id)+'" onclick="setDefT(this.getAttribute(\'data-m\'))">USE</button></div>').join('');
+}
+async function setDefT(id){const r=await POST('/api/config',{defaultModel:id});if(r.ok){ST.defaultModel=id;toast('DEFAULT_MODEL SET: '+id);}}
+async function loadModelsT(){const r=await GET('/v1/models');if(r&&r.data){window.__ALLMODELS_T=r.data;renderSrcT();}}
+async function saveMs(b){const r=await POST('/api/marvis/settings',b);if(r.ok){ST.mvSettings=r.settings;renderAll();toast('POLICY SAVED');}}
+function togA(id,en){POST('/api/accounts/toggle',{target:'marvis',id,enabled:en}).then(refresh);}
+function delA(id){if(confirm('REMOVE ACCOUNT '+id+' ?'))POST('/api/accounts/remove',{target:'marvis',id}).then(refresh);}
+function pullPc(){const h=document.getElementById('pcH').value.trim();if(!h)return;POST('/api/accounts/pull_pc',{host:h,port:18940,token:'mv-sync-2026'}).then(r=>{toast(r.ok?'PC SYNC OK':'PC SYNC FAIL');refresh();});}
+function setLf(f){LF=f;document.querySelectorAll('.lf').forEach(b=>b.style.color=b.getAttribute('data-f')===f?'var(--am)':'var(--mut)');renderLogs();}
+function renderLogs(){
+  const list=LOGS.filter(x=>{
+    if(LF==='ALL')return true;
+    if(LF==='REQ')return x.tag==='请求'||x.tag==='流式'||x.tag==='马维斯';
+    if(LF==='WARN')return String(x.level).toLowerCase().startsWith('warn');
+    if(LF==='ERR')return String(x.level).toUpperCase()==='ERROR';
+    if(LF==='BOOT')return x.tag==='启动'||!x.tag;
+    return true;
+  });
+  document.getElementById('logN').textContent=list.length+' LINES';
+  document.getElementById('logBox').innerHTML=list.length?list.slice(-150).reverse().map(x=>{
+    const isErr=String(x.level).toUpperCase()==='ERROR', isWarn=String(x.level).toLowerCase().startsWith('warn');
+    const col=isErr?'var(--dn)':(isWarn?'var(--am)':'var(--tx)');
+    return '<div class="logrow"><div><span class="mut">'+esc(x.clock||'')+'</span> <span class="am">'+String(x.status||'--').padStart(3,' ')+'</span> <span class="mut">'+String(x.elapsedMs||0)+'ms</span> <span style="color:'+col+'">'+esc(x.tag||'')+'</span></div><div style="color:'+col+'">'+esc(x.message||'')+'</div>'+(x.detail?'<div class="mut" style="font-size:10px;word-break:break-all">'+esc(String(x.detail).slice(0,400))+'</div>':'')+'</div>';
+  }).join(''):'<div class="pane-b mut">NO MATCHING LOG LINES</div>';
+}
+window.addEventListener('mv-account-added',()=>refresh());
+refresh();loadLogs();loadModelsT();
+setInterval(()=>{if(!document.hidden)refresh();},4000);setInterval(()=>{if(!document.hidden)loadLogs();},4500);
+</script>
+<script src="/ui-kit.js"></script>
+<script src="/login-widget.js"></script>
+</body>
+</html>

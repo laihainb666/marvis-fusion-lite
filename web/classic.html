@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>AI 融合网关（Python 版）</title>
+
+<script src="/qrcode.js"></script>
+
+<style>
+
+:root{--bg:#f3f5f9;--card:#ffffff;--text:#172033;--sub:#64748b;--line:#e6eaf2;--primary:#4f6ef7;--primary-soft:#eef2ff;--ok:#16a34a;--ok-soft:#dcfce7;--err:#dc2626;--err-soft:#fee2e2;--warn:#b45309;--warn-soft:#fef3c7}
+
+*{box-sizing:border-box}
+
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+.brand{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+
+.brand-badge{width:26px;height:26px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+
+.chip.run{background:var(--primary-soft);color:var(--primary)}
+
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+
+.chip.err{background:var(--err-soft);color:var(--err)}
+
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+.dot.pulse{animation:pulse 1.2s infinite}
+
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+.wrap{max-width:860px;margin:0 auto;padding:12px 12px 86px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+
+.card h3{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.muted{color:var(--sub);font-size:12px}
+
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+.grow{flex:1;min-width:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:#f8fafc;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+
+.btn:active{transform:scale(.98)}
+
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.btn.ok-btn{background:var(--ok);border-color:var(--ok);color:#fff}
+
+.btn.danger{color:var(--err);background:#fff;border-color:#fecaca}
+
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);font-size:14px;outline:none;font-family:inherit}
+
+textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.45;resize:vertical}
+
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,110,247,.12)}
+
+label.fld{display:block;margin-bottom:9px}
+
+label.fld span.lbl{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-bottom:4px}
+
+.switch{position:relative;display:inline-block;width:40px;height:23px;flex:none}
+
+.switch input{opacity:0;width:0;height:0}
+
+.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.2s;cursor:pointer}
+
+.slider:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+
+.switch input:checked+.slider{background:var(--primary)}
+
+.switch input:checked+.slider:before{transform:translateX(17px)}
+
+.bar-outer{height:10px;background:#e8edf7;border-radius:999px;overflow:hidden;margin:10px 0 8px}
+
+.bar-inner{height:100%;background:linear-gradient(90deg,#4f6ef7,#6d8bff);border-radius:999px;width:0%;transition:width .25s ease}
+
+.step{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px dashed #eef2f7;font-size:13px}
+
+.step:last-child{border-bottom:none}
+
+.step-ic{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-top:1px}
+
+.step-ic.pending{background:#eef2f7;color:#94a3b8}
+
+.step-ic.running{background:#e0e7ff;color:var(--primary);animation:pulse 1s infinite}
+
+.step-ic.ok{background:var(--ok-soft);color:var(--ok)}
+
+.step-ic.error{background:var(--err-soft);color:var(--err)}
+
+.logbox{background:#0f172a;color:#cbd5e1;border-radius:10px;padding:10px 12px;height:160px;overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+
+.logbox .err{color:#fca5a5}.logbox .warn{color:#fcd34d}.logbox .info{color:#cbd5e1}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+
+.kpi b{display:block;font-size:20px;font-weight:800;color:var(--primary)}
+
+.kpi span{font-size:11px;color:var(--sub)}
+
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.err{background:var(--err-soft);color:var(--err)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.mut{background:#f1f5f9;color:var(--sub)}
+
+.acct-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+
+.acct-item:last-child{border-bottom:none}
+
+.outbox{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;max-height:360px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:13.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-width:100%}
+
+.bottomnav button{flex:1;border:none;background:none;padding:6px 2px;font-size:11.5px;font-weight:600;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;border-radius:10px}
+
+.bottomnav button.active{color:var(--primary);background:var(--primary-soft)}
+
+.bottomnav .ic{font-size:17px;line-height:1.1}
+
+.tabpane{display:none}.tabpane.active{display:block}
+
+.subbox{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;display:none}
+
+.subbox.open{display:block}
+
+.model-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px}
+
+.model-row:last-child{border-bottom:none}
+
+code.tag{font-family:ui-monospace,monospace;background:var(--primary-soft);color:var(--primary);padding:2px 6px;border-radius:6px;font-size:12px}
+
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(20px);background:#172033;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.checkline{display:flex;align-items:center;gap:7px;font-size:13px;padding:3px 0}
+
+.checkline input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);flex:none}
+
+details.mod summary{cursor:pointer;font-weight:700;font-size:13.5px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+
+details.mod summary::-webkit-details-marker{display:none}
+
+.submod summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;flex-wrap:wrap}
+
+details.mod::marker, details::marker{content:"";display:none}
+
+details summary{list-style:none;-webkit-tap-highlight-color:transparent}
+
+details.mod summary:after{content:"展开 ▾";font-size:11.5px;color:var(--sub);font-weight:400}
+
+details.mod[open] summary:after{content:"收起 ▴"}
+
+</style>
+
+</head>
+
+<body>
+
+
+
+<div class="topbar">
+
+  <div class="brand"><div class="brand-badge">AI</div><div>AI 融合网关 <span class="muted" style="font-weight:400;font-size:11px">Python 版</span></div></div>
+
+  <div id="topChip" class="chip run"><span class="dot pulse"></span><span id="topChipText">正在启动…</span></div>
+
+</div>
+
+
+
+<div class="wrap">
+
+  <!-- 接口信息（始终置顶可见） -->
+
+  <div class="card" style="padding:11px 13px">
+
+    <div class="row-between">
+
+      <div class="grow" style="min-width:200px">
+
+        <div class="muted">客户端填这个 OpenAI 接口地址（本机手机内）</div>
+
+        <div style="font-weight:700;font-size:14px" id="baseUrlText">http://127.0.0.1:18800/v1</div>
+
+      </div>
+
+      <div class="row">
+
+        <button class="btn sm primary" onclick="copyText(location.origin+'/v1')">复制接口</button>
+
+        <button class="btn sm" onclick="showQr()">二维码</button>
+
+      </div>
+
+    </div>
+
+    <div class="row" style="margin-top:8px">
+
+      <div class="grow"><input type="text" id="keyInput" placeholder="本地接口 Key" onchange="onKeyChange()"></div>
+
+      <button class="btn sm" onclick="copyText(document.getElementById('keyInput').value)">复制 Key</button>
+
+      <button class="btn sm" onclick="saveKey()">保存</button>
+
+    </div>
+
+  </div>
+
+
+
+  <!-- 启动进度卡：一进来就可见 -->
+
+  <div class="card" id="bootCard" style="border-color:#c7d2fe">
+
+    <div class="card-head">
+
+      <h3>启动进度 <span id="bootPct" class="muted" style="font-weight:700;color:var(--primary)">0%</span></h3>
+
+      <div class="row">
+
+        <span class="muted" id="bootTimeText"></span>
+
+        <button class="btn sm" id="bootToggleBtn" onclick="toggleBootBody()">收起</button>
+
+      </div>
+
+    </div>
+
+    <div class="bar-outer"><div class="bar-inner" id="bootBar"></div></div>
+
+    <div id="bootBody">
+
+      <div id="stepsBox"></div>
+
+      <div class="row-between" style="margin-top:8px;margin-bottom:5px">
+
+        <span class="muted">实时运行日志（任何报错都会直接显示在这里）</span>
+
+        <button class="btn sm" onclick="copyLogs()">复制日志</button>
+
+      </div>
+
+      <div class="logbox" id="logBox">正在连接本地网关…</div>
+
+    </div>
+
+  </div>
+
+
+
+  <!-- 1 总览 -->
+
+  <section id="tab-overview" class="tabpane active">
+
+    <div class="kpis">
+
+      <div class="kpi"><b id="kMv">-</b><span>马维斯号</span></div>
+
+      <div class="kpi"><b id="kWb">-</b><span>WorkBuddy</span></div>
+
+      <div class="kpi"><b id="kImaZc">-</b><span>IMA+ZCode号</span></div>
+
+      <div class="kpi"><b id="kModels">-</b><span>可用模型ID</span></div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>手动测试对话</h3><span class="muted">只有你点「发送」才会访问上游</span></div>
+
+      <label class="fld"><span class="lbl">模型（可下拉选，也可直接手动输入）</span>
+
+        <input type="text" id="testModel" list="modelDatalist" value="marvis/deepseek-v4.1-flash-external" placeholder="如 marvis/deepseek-v4.1-flash-external 或 group/g-wbp">
+
+        <datalist id="modelDatalist"></datalist>
+
+      </label>
+
+      <label class="fld"><span class="lbl">发送内容</span>
+
+        <textarea id="testPrompt" rows="2" placeholder="输入一句测试话，比如：你好，回复一个字：好">你好，请用一句话介绍你自己</textarea>
+
+      </label>
+
+      <div class="row">
+
+        <button class="btn primary" id="sendTestBtn" onclick="sendTestChat()">发送测试</button>
+
+        <label class="checkline" style="margin:0"><input type="checkbox" id="testStream" checked> 流式逐字显示</label>
+
+      </div>
+
+      <div class="muted" id="testMeta" style="margin-top:8px">提示：未登录/无可用号时会显示对应错误码，可去「账号池」页处理。</div>
+
+      <div class="outbox" id="testOut" style="margin-top:8px">（尚未发送测试）</div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>车道总开关（热生效，无需重启）</h3></div>
+
+      <div id="laneSwitches"></div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>网络代理（可选）</h3></div>
+
+      <label class="fld"><span class="lbl">HTTP 代理地址（留空直连；若手机整合包里有 mihomo/clash 可填如 http://127.0.0.1:7890）</span>
+
+        <input type="text" id="proxyUrlInput" placeholder="留空 = 直连">
+
+      </label>
+
+      <div class="muted" style="margin-bottom:6px">各车道是否走该代理（马维斯建议直连，避免海外 IP 触发 4100404）：</div>
+
+      <div id="proxyLaneChecks" class="row" style="gap:14px"></div>
+
+      <div class="row" style="margin-top:10px"><button class="btn primary sm" onclick="saveProxy()">保存代理设置</button></div>
+
+    </div>
+
+  </section>
+
+
+
+  <!-- 2 账号池 -->
+
+  <section id="tab-accounts" class="tabpane">
+
+    <div class="card">
+
+      <div class="card-head"><h3>电脑 → 手机 一键同步账号</h3></div>
+
+      <div class="muted">电脑上双击「启动电脑账号同步服务.cmd」后，手机与电脑连同一 Wi-Fi，填电脑局域网 IP 即可拉取最新账号。</div>
+
+      <div class="row" style="margin-top:8px">
+
+        <input type="text" id="pcHost" style="flex:2;min-width:120px" placeholder="电脑 IP 如 192.168.1.100">
+
+        <input type="number" id="pcPort" style="width:90px;flex:none" placeholder="18940">
+
+      </div>
+
+      <div class="row" style="margin-top:8px">
+
+        <input type="text" id="pcToken" class="grow" placeholder="同步口令 默认 mv-sync-2026">
+
+        <button class="btn primary sm" id="pullPcBtn" onclick="pullFromPc()">立即从电脑拉取</button>
+
+      </div>
+
+      <div class="row" style="margin-top:8px">
+
+        <button class="btn sm" onclick="mergeSeed()">重新合并内置种子（保护手机新 token）</button>
+
+        <button class="btn sm" onclick="exportBackup()">导出全部账号备份</button>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>马维斯多号池</h3><span class="pill mut" id="cntMv"></span></div>
+
+      <div id="listMv"></div>
+
+      <div class="row" style="margin-top:10px">
+
+        <button class="btn sm primary" onclick="toggleSub('mvImportBox')">+ 手动粘贴导入</button>
+
+        <button class="btn sm" onclick="refreshPool('marvis')">手动续期</button>
+
+        <button class="btn sm" onclick="toggleSub('mvQrBox')">微信/QQ 扫码登录新号</button>
+
+      </div>
+
+      <div class="subbox" id="mvImportBox">
+
+        <label class="fld"><span class="lbl">粘贴 JSON（单个对象或数组：{"openid":"...","accessToken":"...","refreshToken":"...","loginType":"2"}）</span>
+
+          <textarea id="mvImportText" rows="4"></textarea></label>
+
+        <button class="btn primary sm" onclick="importAcct('marvis','mvImportText')">导入马维斯</button>
+
+      </div>
+
+      <div class="subbox" id="mvQrBox">
+
+        <div class="row">
+
+          <button class="btn sm primary" onclick="startMvLogin('WX')">生成微信登录二维码/链接</button>
+
+          <button class="btn sm" onclick="startMvLogin('QC')">生成 QQ 登录链接</button>
+
+        </div>
+
+        <div id="mvQrArea" style="margin-top:10px"></div>
+
+        <label class="fld" style="margin-top:8px"><span class="lbl">授权完成后，把浏览器地址栏的完整网址粘贴到这里：</span>
+
+          <textarea id="mvCodeInput" rows="2" placeholder="https://yybadaccess.3g.qq.com/marvis_client_login/marvis_oauth?code=...&state=..."></textarea></label>
+
+        <button class="btn ok-btn sm" onclick="completeMvLogin()">完成登录入库</button>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>WorkBuddy / CodeBuddy 号池</h3><span class="pill mut" id="cntWb"></span></div>
+
+      <div id="listWb"></div>
+
+      <div class="row" style="margin-top:10px">
+
+        <button class="btn sm primary" onclick="toggleSub('wbImportBox')">+ 导入 Token JSON</button>
+
+        <button class="btn sm" onclick="refreshPool('wbp')">手动续期</button>
+
+      </div>
+
+      <div class="subbox" id="wbImportBox">
+
+        <label class="fld"><span class="lbl">粘贴 JSON：{"accessToken":"...","refreshToken":"...","uid":"...","domain":"www.codebuddy.cn","expiresAtMs":0}</span>
+
+          <textarea id="wbImportText" rows="4"></textarea></label>
+
+        <button class="btn primary sm" onclick="importAcct('wbp','wbImportText')">导入 WorkBuddy</button>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>IMA 多账号池</h3><span class="pill mut" id="cntIma"></span></div>
+
+      <div class="muted" style="margin-bottom:6px">说明：IMA 对话接口限制每次新建会话（会在你的 IMA 账号会话列表留下记录，本机已做缓存复用），介意记录可优先用马维斯或 WorkBuddy 池。</div>
+
+      <div id="listIma"></div>
+
+      <div class="row" style="margin-top:10px">
+
+        <button class="btn sm primary" onclick="toggleSub('imaImportBox')">+ 导入 Cookie / JSON</button>
+
+        <button class="btn sm" onclick="refreshPool('ima')">手动换 Token</button>
+
+      </div>
+
+      <div class="subbox" id="imaImportBox">
+
+        <label class="fld"><span class="lbl">粘贴 JSON（含 cookie/refresh_token）或纯 Cookie 字符串（IMA-TOKEN=...; IMA-UID=...）</span>
+
+          <textarea id="imaImportText" rows="4"></textarea></label>
+
+        <button class="btn primary sm" onclick="importImaSmart()">导入 IMA</button>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>ZCode 号池（JWT）</h3><span class="pill mut" id="cntZc"></span></div>
+
+      <div id="listZc"></div>
+
+      <div class="row" style="margin-top:10px">
+
+        <button class="btn sm primary" onclick="toggleSub('zcImportBox')">+ 粘贴 JWT 添加</button>
+
+      </div>
+
+      <div class="subbox" id="zcImportBox">
+
+        <label class="fld"><span class="lbl">直接粘贴 JWT（eyJ...）或 JSON 数组</span>
+
+          <textarea id="zcImportText" rows="3" placeholder="eyJ..."></textarea></label>
+
+        <button class="btn primary sm" onclick="importAcct('zcode','zcImportText')">导入 ZCode</button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+
+  <!-- 3 模型分组 -->
+
+  <section id="tab-groups" class="tabpane">
+
+    <div class="card">
+
+      <div class="row-between">
+
+        <div><h3 style="margin:0;font-size:15px">客户端模型列表显示模式</h3><div class="muted">精选模式下客户端拉 /v1/models 只显示勾选的模型与启用分组</div></div>
+
+        <select id="filterModeSel" style="width:120px;flex:none" onchange="saveFilterMode()">
+
+          <option value="all">全部模型</option><option value="selected">精选模式</option>
+
+        </select>
+
+      </div>
+
+      <div class="row" style="margin-top:8px">
+
+        <button class="btn sm primary" onclick="openModelPicker()">勾选要显示的模型</button>
+
+        <span class="muted" id="selCountText"></span>
+
+      </div>
+
+      <div class="subbox" id="modelPickerBox">
+
+        <input type="text" id="modelSearch" placeholder="搜索模型名..." oninput="renderModelPicker()" style="margin-bottom:8px">
+
+        <div id="modelPickerList" style="max-height:320px;overflow:auto"></div>
+
+        <div class="row" style="margin-top:10px">
+
+          <button class="btn primary sm" onclick="saveSelectedModels()">保存勾选</button>
+
+          <button class="btn sm" onclick="pickVisibleModels(true)">全选当前搜索结果</button>
+
+          <button class="btn sm" onclick="pickVisibleModels(false)">清空搜索结果勾选</button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head">
+
+        <h3>自定义分组（生成 group/xxx 聚合模型）</h3>
+
+        <button class="btn primary sm" onclick="newGroup()">+ 新建分组</button>
+
+      </div>
+
+      <div class="muted" style="margin-bottom:8px">策略说明：按顺序优先（failover）= 前一个失败自动切下一个；轮流轮询 / 随机 = 均摊请求。失败只在没开始吐字前切换，不拼半截回复。</div>
+
+      <div id="groupsBox"></div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>OpenCode 模型自选池</h3><span class="muted">勾选你需要的模型</span></div>
+
+      <div class="row">
+
+        <button class="btn primary sm" id="ocCatBtn" onclick="loadOcCatalog()">从 OpenCode 拉取最新模型目录</button>
+
+        <button class="btn sm" onclick="saveOcPool()">保存勾选</button>
+
+      </div>
+
+      <label class="fld" style="margin-top:10px"><span class="lbl">OpenCode Zen API Key（选填，只有调付费模型或勾选优先走 Zen 时才需要）</span>
+
+        <input type="text" id="zenKeyInput" placeholder="不填 = 只用免费通道">
+
+      </label>
+
+      <label class="checkline"><input type="checkbox" id="zenPreferChk"> 免费模型也优先走我填的 Zen Key</label>
+
+      <div id="ocPoolBox" style="margin-top:10px;max-height:380px;overflow:auto"></div>
+
+    </div>
+
+  </section>
+
+
+
+  <!-- 4 功能开关 -->
+
+  <section id="tab-plugins" class="tabpane">
+
+    <div class="card" style="background:linear-gradient(135deg,#eef2ff,#fff)">
+
+      <div class="row-between">
+
+        <div><h3 style="margin:0;font-size:15px">功能管线总开关</h3><div class="muted">所有模块与预设修改后点「保存」立即热生效，不用重启</div></div>
+
+        <label class="switch"><input type="checkbox" id="plMasterChk" onchange="setMaster(this.checked)"><span class="slider"></span></label>
+
+      </div>
+
+      <div class="row" style="margin-top:10px">
+
+        <button class="btn sm danger" onclick="panicOffAll()">一键关闭全部注入/伪装</button>
+
+      </div>
+
+    </div>
+
+    <div id="pipelineBox"></div>
+
+  </section>
+
+
+
+  <!-- 5 渠道 -->
+
+  <section id="tab-channels" class="tabpane">
+
+    <div class="card">
+
+      <div class="card-head"><h3>42 渠道密钥与开关</h3><span class="muted" id="chCountText"></span></div>
+
+      <input type="text" id="chSearch" placeholder="搜索渠道名 / 模型名..." oninput="renderChannels()" style="margin-bottom:8px">
+
+      <div id="chListBox" style="max-height:460px;overflow:auto"></div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <div class="card-head"><h3>+ 添加自定义 OpenAI 兼容渠道</h3><span class="muted">比如电脑上开的豆包/其他转发</span></div>
+
+      <label class="fld"><span class="lbl">渠道简称 slug（英文/数字，对外模型名为 slug__模型名）</span><input type="text" id="ncSlug" placeholder="如 mypc"></label>
+
+      <label class="fld"><span class="lbl">Base URL（OpenAI 根路径，不带 /chat/completions）</span><input type="text" id="ncUrl" placeholder="如 http://192.168.1.100:8790/v1"></label>
+
+      <label class="fld"><span class="lbl">API Key</span><input type="text" id="ncKey" placeholder="sk-...（没有就填 sk-local）"></label>
+
+      <label class="fld"><span class="lbl">模型列表（逗号分隔）</span><input type="text" id="ncModels" placeholder="deepseek-v4-pro,glm-5.3"></label>
+
+      <button class="btn primary sm" onclick="addCustomChannel()">保存自定义渠道</button>
+
+    </div>
+
+  </section>
+
+</div>
+
+
+
+<nav class="bottomnav">
+
+  <button class="active" data-t="overview" onclick="switchTab('overview')"><span class="ic">▣</span>总览</button>
+
+  <button data-t="accounts" onclick="switchTab('accounts')"><span class="ic">◉</span>账号池</button>
+
+  <button data-t="groups" onclick="switchTab('groups')"><span class="ic">⊞</span>模型分组</button>
+
+  <button data-t="plugins" onclick="switchTab('plugins')"><span class="ic">⚡</span>功能开关</button>
+
+  <button data-t="channels" onclick="switchTab('channels')"><span class="ic">≡</span>渠道</button>
+
+</nav>
+
+
+
+<div id="toast"></div>
+
+
+
+<script>
+
+const INJECTED_KEY = "__INJECT_API_KEY__";
+
+let API_KEY = localStorage.getItem('fusion_py_key') || INJECTED_KEY || '';
+
+document.getElementById('keyInput').value = API_KEY;
+
+
+
+let STATE = null;         // /api/state
+
+let PL_CFG = null;        // pipeline config
+
+let ALL_MODELS = [];      // 全量模型
+
+let ocCatalogCache = null; // 拉到的 OpenCode 目录
+
+let ocChecked = new Set();
+
+let bootDoneSeen = false;
+
+let lastLogCount = 0;
+
+
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toast(msg, ms){
+
+  const t = document.getElementById('toast');
+
+  t.textContent = msg; t.classList.add('show');
+
+  clearTimeout(t._timer);
+
+  t._timer = setTimeout(()=>t.classList.remove('show'), ms||2600);
+
+}
+
+function copyText(txt){
+
+  if (navigator.clipboard && window.isSecureContext) {
+
+    navigator.clipboard.writeText(txt).then(()=>toast('已复制')).catch(()=>fallbackCopy(txt));
+
+  } else fallbackCopy(txt);
+
+}
+
+function fallbackCopy(txt){
+
+  const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+
+  try { document.execCommand('copy'); toast('已复制'); } catch(e) { toast('请长按手动复制'); }
+
+  document.body.removeChild(ta);
+
+}
+
+function fmtMs(ts){
+
+  if (!ts) return '';
+
+  const d = new Date(ts);
+
+  const pad = n => String(n).padStart(2,'0');
+
+  return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+}
+
+function fmtLeft(ms){
+
+  if (!ms) return '';
+
+  const sec = Math.round(ms/1000);
+
+  if (sec < 0) return '已过期';
+
+  if (sec < 3600) return Math.round(sec/60)+' 分钟后到期';
+
+  if (sec < 86400) return (sec/3600).toFixed(1)+' 小时后到期';
+
+  return Math.round(sec/86400)+' 天后到期';
+
+}
+
+
+
+function authHeaders(){ return {'Authorization':'Bearer '+API_KEY, 'Content-Type':'application/json'}; }
+
+async function api(path, method='GET', body=null){
+
+  const opt = {method, headers: authHeaders()};
+
+  if (body !== null) opt.body = JSON.stringify(body);
+
+  const r = await fetch(path, opt);
+
+  const txt = await r.text();
+
+  let j; try { j = JSON.parse(txt); } catch(e) { j = {raw: txt}; }
+
+  if (!r.ok) {
+
+    const err = (j.error && (j.error.message || j.error)) || j.error || j.message || txt.slice(0,300);
+
+    const e = new Error(typeof err === 'string' ? err : JSON.stringify(err));
+
+    e.status = r.status; e.data = j;
+
+    throw e;
+
+  }
+
+  return j;
+
+}
+
+
+
+// ---------------- 启动进度与实时日志 ----------------
+
+function renderBoot(b){
+
+  document.getElementById('bootBar').style.width = b.progress + '%';
+
+  document.getElementById('bootPct').textContent = b.progress + '%';
+
+  const chip = document.getElementById('topChip');
+
+  const chipTxt = document.getElementById('topChipText');
+
+  if (!b.done) {
+
+    chip.className = 'chip run';
+
+    chip.innerHTML = '<span class="dot pulse"></span><span id="topChipText">启动中 '+b.progress+'%</span>';
+
+  } else if (b.errorCount > 0) {
+
+    chip.className = 'chip warn';
+
+    chip.innerHTML = '<span class="dot"></span><span>部分步骤异常 ('+b.errorCount+')</span>';
+
+  } else {
+
+    chip.className = 'chip ok';
+
+    chip.innerHTML = '<span class="dot"></span><span>运行中 · 全部就绪</span>';
+
+  }
+
+  document.getElementById('bootTimeText').textContent = b.done ? ('总耗时 '+(b.totalMs/1000).toFixed(2)+' 秒') : '正在后台初始化…';
+
+  const box = document.getElementById('stepsBox');
+
+  box.innerHTML = b.steps.map(s => {
+
+    const icTxt = s.status==='ok' ? '✓' : (s.status==='error' ? '✕' : (s.status==='running' ? '…' : String(s.id)));
+
+    return `<div class="step">
+
+      <div class="step-ic ${s.status}">${icTxt}</div>
+
+      <div class="grow">
+
+        <div class="row-between"><b style="font-size:13px">${esc(s.name)}</b><span class="muted" style="flex:none">${s.ms? s.ms+'ms':''}</span></div>
+
+        ${s.detail ? `<div class="${s.status==='error'?'':'muted'}" style="${s.status==='error'?'color:var(--err)':''};font-size:12px">${esc(s.detail)}</div>` : ''}
+
+      </div>
+
+    </div>`;
+
+  }).join('');
+
+
+
+  const lb = document.getElementById('logBox');
+
+  if (b.logs.length !== lastLogCount || b.logs.length < lastLogCount) {
+
+    const nearBottom = lb.scrollHeight - lb.scrollTop - lb.clientHeight < 60;
+
+    lb.innerHTML = b.logs.map(l => `<div class="${l.level}">${new Date(l.ts).toLocaleTimeString('zh-CN',{hour12:false})}  ${esc(l.text)}</div>`).join('') || '暂无日志';
+
+    if (nearBottom || b.logs.length < 50) lb.scrollTop = lb.scrollHeight;
+
+    lastLogCount = b.logs.length;
+
+  }
+
+  if (b.done && !bootDoneSeen) {
+
+    bootDoneSeen = true;
+
+    if (b.errorCount === 0 && location.search.indexOf('bootopen=1') < 0) {
+
+      document.getElementById('bootBody').style.display = 'none';
+
+      document.getElementById('bootToggleBtn').textContent = '展开详情';
+
+      document.getElementById('bootCard').style.borderColor = '#bbf7d0';
+
+    }
+
+    refreshAll();
+
+  }
+
+}
+
+function toggleBootBody(){
+
+  const body = document.getElementById('bootBody');
+
+  const hidden = body.style.display === 'none';
+
+  body.style.display = hidden ? '' : 'none';
+
+  document.getElementById('bootToggleBtn').textContent = hidden ? '收起' : '展开详情';
+
+}
+
+function copyLogs(){
+
+  const txt = Array.from(document.querySelectorAll('#logBox div')).map(d=>d.textContent).join('\n');
+
+  copyText(txt);
+
+}
+
+
+
+// SSE + 轮询双保险，任何网络环境下进度条都实时推进
+
+function connectEvents(){
+
+  try {
+
+    const es = new EventSource('/api/events?key=' + encodeURIComponent(API_KEY));
+
+    es.onmessage = ev => {
+
+      try {
+
+        const m = JSON.parse(ev.data);
+
+        if (m.type === 'boot') renderBoot(m.data);
+
+      } catch(e){}
+
+    };
+
+  } catch(e){}
+
+}
+
+async function pollBoot(){
+
+  try {
+
+    const r = await api('/api/boot' + (API_KEY ? '?key='+encodeURIComponent(API_KEY) : ''));
+
+    renderBoot(r.boot);
+
+    document.getElementById('baseUrlText').textContent = location.origin + '/v1';
+
+    if (!localStorage.getItem('fusion_py_key') && r.apiKey && !API_KEY) { API_KEY = r.apiKey; document.getElementById('keyInput').value = API_KEY; }
+
+  } catch(e){}
+
+  setTimeout(pollBoot, 900);
+
+}
+
+
+
+// ---------------- Tab 切换与全量刷新 ----------------
+
+function switchTab(t){
+
+  try { history.replaceState(null, '', '#'+t); } catch(e){}
+
+  document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active', b.dataset.t===t));
+
+  document.querySelectorAll('.tabpane').forEach(s=>s.classList.toggle('active', s.id==='tab-'+t));
+
+  if (t==='groups') loadGroupsTab();
+
+  if (t==='plugins') loadPipelineTab();
+
+  if (t==='channels') renderChannels();
+
+}
+
+function toggleSub(id){ document.getElementById(id).classList.toggle('open'); }
+
+
+
+async function refreshAll(){
+  if (window.MvKeepBusy && window.MvKeepBusy()) return;
+  try {
+
+    STATE = await api('/api/state');
+
+    document.getElementById('kMv').textContent = STATE.counts.marvis;
+
+    document.getElementById('kWb').textContent = STATE.counts.wbp;
+
+    document.getElementById('kImaZc').textContent = STATE.counts.ima + STATE.counts.zcode;
+
+    document.getElementById('kModels').textContent = STATE.counts.models;
+
+    document.getElementById('cntMv').textContent = STATE.counts.marvis+' 个';
+
+    document.getElementById('cntWb').textContent = STATE.counts.wbp+' 个';
+
+    document.getElementById('cntIma').textContent = STATE.counts.ima+' 个';
+
+    document.getElementById('cntZc').textContent = STATE.counts.zcode+' 个';
+
+    renderLanes();
+
+    renderProxy();
+
+    renderAccounts();
+
+    renderGroups();
+
+    renderOcPoolSaved();
+
+    renderChannels();
+
+    if (document.activeElement !== document.getElementById('keyInput')) {
+
+      if (!localStorage.getItem('fusion_py_key')) { API_KEY = STATE.apiKey; document.getElementById('keyInput').value = API_KEY; }
+
+    }
+
+    // 更新模型下拉
+
+    const m = await api('/v1/models?all=1');
+
+    ALL_MODELS = m.data || [];
+
+    document.getElementById('modelDatalist').innerHTML = ALL_MODELS.map(x=>`<option value="${esc(x.id)}">${esc(x.group||'')}</option>`).join('');
+
+    document.getElementById('selCountText').textContent = '当前已勾选 ' + (STATE.config.selectedModels||[]).length + ' 个模型';
+
+  } catch(e) {
+
+    // 接口未就绪前静默（进度卡已有日志）
+
+  }
+
+}
+
+
+
+// ---------------- 总览：开关、代理、测试对话 ----------------
+
+const LANE_LABELS = [
+
+  ['marvis','马维斯多号池'],['unified','42 渠道统一网关'],['ocfree','OpenCode 免费/自选池'],['wbp','WorkBuddy 多号池'],
+
+  ['zcode','ZCode 号池'],['ima','IMA 多账号池'],['custom','自定义 OpenAI 渠道']
+
+];
+
+function renderLanes(){
+
+  if (!STATE) return;
+
+  document.getElementById('laneSwitches').innerHTML = LANE_LABELS.map(([k,label])=>`
+
+    <div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--line)">
+
+      <span style="font-weight:600">${label}</span>
+
+      <label class="switch"><input type="checkbox" ${STATE.config.lanes[k]?'checked':''} onchange="toggleLane('${k}',this.checked)"><span class="slider"></span></label>
+
+    </div>`).join('');
+
+}
+
+async function toggleLane(k, v){
+
+  const lanes = Object.assign({}, STATE.config.lanes, {[k]:v});
+
+  try { await api('/api/config','POST',{lanes}); STATE.config.lanes = lanes; toast('已保存（热生效）'); refreshAll(); }
+
+  catch(e){ toast('保存失败：'+e.message); }
+
+}
+
+function renderProxy(){
+
+  if (!STATE) return;
+
+  const p = document.getElementById('proxyUrlInput');
+
+  if (document.activeElement !== p) p.value = STATE.config.proxyUrl || '';
+
+  const pl = STATE.config.proxyPerLane || {};
+
+  document.getElementById('proxyLaneChecks').innerHTML = LANE_LABELS.map(([k,label])=>`<label class="checkline" style="margin:0"><input type="checkbox" data-pl="${k}" ${pl[k]?'checked':''}>${label}</label>`).join('');
+
+}
+
+async function saveProxy(){
+
+  const proxyPerLane = Object.assign({}, STATE.config.proxyPerLane);
+
+  document.querySelectorAll('[data-pl]').forEach(c=>proxyPerLane[c.dataset.pl]=c.checked);
+
+  await api('/api/config','POST',{proxyUrl:document.getElementById('proxyUrlInput').value.trim(), proxyPerLane});
+
+  toast('代理设置已保存'); refreshAll();
+
+}
+
+function onKeyChange(){ API_KEY = document.getElementById('keyInput').value.trim(); }
+
+function saveKey(){
+
+  const k = document.getElementById('keyInput').value.trim();
+
+  api('/api/config','POST',{apiKey:k}).then(()=>{ localStorage.setItem('fusion_py_key',k); API_KEY=k; toast('Key 已更新'); }).catch(e=>toast(e.message));
+
+}
+
+async function sendTestChat(){
+
+  const model = document.getElementById('testModel').value.trim();
+
+  const prompt = document.getElementById('testPrompt').value;
+
+  const stream = document.getElementById('testStream').checked;
+
+  const out = document.getElementById('testOut'), meta = document.getElementById('testMeta'), btn = document.getElementById('sendTestBtn');
+
+  btn.disabled = true; out.textContent = ''; meta.textContent = '请求中…';
+
+  const t0 = Date.now();
+
+  try {
+
+    const r = await fetch('/v1/chat/completions', {method:'POST', headers:authHeaders(), body:JSON.stringify({model, stream, messages:[{role:'user',content:prompt}]})});
+
+    const ct = r.headers.get('content-type') || '';
+
+    if (!r.ok || !stream || ct.indexOf('text/event-stream')<0) {
+
+      const txt = await r.text();
+
+      let parsed; try { parsed = JSON.parse(txt); } catch(e){ parsed = null; }
+
+      if (!r.ok) {
+
+        meta.textContent = `HTTP ${r.status}（${Date.now()-t0}ms）`;
+
+        out.textContent = parsed ? JSON.stringify(parsed, null, 2) : txt;
+
+      } else if (parsed && parsed.choices) {
+
+        const msg = parsed.choices[0].message || {};
+
+        meta.textContent = `完成 · ${Date.now()-t0}ms · 回显模型 ${parsed.model||model}`;
+
+        out.textContent = msg.content || msg.reasoning_content || '(空内容)';
+
+      } else {
+
+        out.textContent = txt;
+
+      }
+
+      return;
+
+    }
+
+    meta.textContent = '流式输出中…';
+
+    const reader = r.body.getReader(); const dec = new TextDecoder();
+
+    let buf = '', full = '', reason = '';
+
+    while (true) {
+
+      const {value, done} = await reader.read();
+
+      if (done) break;
+
+      buf += dec.decode(value, {stream:true});
+
+      const parts = buf.split(/\r?\n\r?\n/); buf = parts.pop() || '';
+
+      for (const part of parts) {
+
+        for (const line of part.split(/\r?\n/)) {
+
+          if (!line.startsWith('data:')) continue;
+
+          const ds = line.slice(5).trim();
+
+          if (ds === '[DONE]' || !ds) continue;
+
+          try {
+
+            const j = JSON.parse(ds);
+
+            const d = (j.choices && j.choices[0] && j.choices[0].delta) || {};
+
+            if (d.reasoning_content) { reason += d.reasoning_content; }
+
+            if (d.content) { full += d.content; }
+
+            out.textContent = (reason ? '[思考过程]\n'+reason+'\n\n[回答]\n' : '') + (full || '');
+
+            out.scrollTop = out.scrollHeight;
+
+          } catch(e){}
+
+        }
+
+      }
+
+    }
+
+    meta.textContent = `流式完成 · 总耗时 ${Date.now()-t0}ms · 共 ${full.length} 字`;
+
+    if (!full && !reason) out.textContent = '（流结束但未收到文本，请复制日志查看）';
+
+  } catch(e) {
+
+    meta.textContent = '请求异常（'+Date.now()-t0+'ms）';
+
+    out.textContent = e.message || String(e);
+
+  } finally { btn.disabled = false; }
+
+}
+
+
+
+// ---------------- 账号池 ----------------
+
+function statusPill(st){
+
+  const m = {ok:['ok','正常/已验证'], unknown:['mut','未验证'], disabled:['mut','已停用'], need_login:['err','需重新登录'], expiring:['warn','Token 临期'], cooldown:['warn','冷却中'], error:['err','有错误']};
+
+  const v = m[st] || ['mut', st||'未知'];
+
+  return `<span class="pill ${v[0]}">${v[1]}</span>`;
+
+}
+
+function renderAccounts(){
+
+  if (!STATE) return;
+
+  const A = STATE.accounts;
+
+  document.getElementById('listMv').innerHTML = A.marvis.length ? A.marvis.map(a=>{
+
+    const st = a.disabled ? 'disabled' : (a.needsLogin ? 'need_login' : ((a.riskCooldownMs||0)>0 ? 'cooldown' : 'unknown'));
+
+    return `<div class="acct-item">
+
+      <div><b>${esc(a.nickname||'马维斯账号')}</b> ${statusPill(st)} <span class="muted">尾号 ${esc(a.openidTail)} · ${a.loginType==='2'?'微信':'QQ'}</span>
+
+        <div class="muted">AT ${fmtLeft((a.expiresAt||0)-STATE.timeMs)} · ${a.hasRefreshToken?'有续期令牌':'无续期令牌'} ${a.riskCooldownMs>0?' · 风控冷却 '+Math.ceil(a.riskCooldownMs/60000)+'分':''}</div></div>
+
+      <div class="row"><label class="switch"><input type="checkbox" ${!a.disabled?'checked':''} onchange="toggleAcct('marvis','${a.id}',this.checked)"><span class="slider"></span></label>
+
+        <button class="btn sm" onclick="refreshOne('marvis','${a.id}')">续期</button>
+
+        <button class="btn sm danger" onclick="removeAcct('marvis','${a.id}')">删</button></div>
+
+    </div>`;
+
+  }).join('') : '<div class="muted">暂无账号（已内置种子会在启动时自动合并，也可手动导入或扫码登录）</div>';
+
+
+
+  document.getElementById('listWb').innerHTML = A.wbp.length ? A.wbp.map(a=>`
+
+    <div class="acct-item">
+
+      <div><b>${esc(a.label)}</b> ${statusPill(a.status)} <span class="muted">${esc(a.domain)}</span>
+
+        <div class="muted">AT ${fmtLeft((a.expiresAtMs||0)-STATE.timeMs)} · RT ${fmtLeft((a.refreshExpiresAtMs||0)-STATE.timeMs)} ${a.lastError?(' · <span style="color:var(--err)">'+esc(a.lastError)+'</span>'):''}</div></div>
+
+      <div class="row"><label class="switch"><input type="checkbox" ${a.status!=='disabled'?'checked':''} onchange="toggleAcct('wbp','${a.id}',this.checked)"><span class="slider"></span></label>
+
+        <button class="btn sm" onclick="refreshOne('wbp','${a.id}')">续期</button>
+
+        <button class="btn sm danger" onclick="removeAcct('wbp','${a.id}')">删</button></div>
+
+    </div>`).join('') : '<div class="muted">暂无 WorkBuddy 账号</div>';
+
+
+
+  document.getElementById('listIma').innerHTML = A.ima.length ? A.ima.map(a=>`
+
+    <div class="acct-item">
+
+      <div><b>${esc(a.label)}</b> ${statusPill(a.status)} <span class="muted">UID 尾 ${esc(a.uidTail)}</span>
+
+        <div class="muted">${a.hasRefreshToken?'有 refresh_token':'无 refresh_token'} · 上次换票 ${esc(a.last_refresh||'从未')}</div>
+
+        ${a.lastError?`<div class="muted" style="color:var(--err)">${esc(a.lastError)}</div>`:''}</div>
+
+      <div class="row"><label class="switch"><input type="checkbox" ${a.status!=='disabled'?'checked':''} onchange="toggleAcct('ima','${a.id}',this.checked)"><span class="slider"></span></label>
+
+        <button class="btn sm" onclick="refreshOne('ima','${a.id}')">换 Token</button>
+
+        <button class="btn sm danger" onclick="removeAcct('ima','${a.id}')">删</button></div>
+
+    </div>`).join('') : '<div class="muted">暂无 IMA 账号</div>';
+
+
+
+  document.getElementById('listZc').innerHTML = A.zcode.length ? A.zcode.map(a=>`
+
+    <div class="acct-item">
+
+      <div><b>${esc(a.label)}</b> ${statusPill(a.status)} <span class="muted">UID 尾 ${esc(a.uidTail)}</span>
+
+        ${a.lastError?`<div class="muted" style="color:var(--err)">${esc(a.lastError)}</div>`:''}</div>
+
+      <div class="row"><label class="switch"><input type="checkbox" ${a.status!=='disabled'?'checked':''} onchange="toggleAcct('zcode','${a.id}',this.checked)"><span class="slider"></span></label>
+
+        <button class="btn sm danger" onclick="removeAcct('zcode','${a.id}')">删</button></div>
+
+    </div>`).join('') : '<div class="muted">暂无 ZCode JWT</div>';
+
+
+
+  const sp = STATE.config.syncPc || {};
+
+  const pcH = document.getElementById('pcHost'), pcP = document.getElementById('pcPort'), pcT = document.getElementById('pcToken');
+
+  if (document.activeElement !== pcH && !pcH.value) pcH.value = sp.host || '';
+
+  if (document.activeElement !== pcP) pcP.value = sp.port || 18940;
+
+  if (document.activeElement !== pcT) pcT.value = sp.token || 'mv-sync-2026';
+
+}
+
+async function importAcct(target, textId){
+
+  const raw = document.getElementById(textId).value.trim();
+
+  if (!raw) return toast('请先粘贴内容');
+
+  try {
+
+    const r = await api('/api/accounts/import','POST',{target, data:raw, overwrite:true});
+
+    toast('导入成功：'+JSON.stringify(r.result));
+
+    refreshAll();
+
+  } catch(e){ toast('导入失败：'+e.message, 4000); }
+
+}
+
+async function importImaSmart(){
+
+  let raw = document.getElementById('imaImportText').value.trim();
+
+  if (!raw) return toast('请粘贴 Cookie 或 JSON');
+
+  if (raw.indexOf('IMA-TOKEN=')>=0 && raw[0] !== '{') raw = JSON.stringify({name:'手动导入', cookie:raw, refresh_token:''});
+
+  try { const r = await api('/api/accounts/import','POST',{target:'ima', data:raw, overwrite:true}); toast('IMA 导入成功'); refreshAll(); }
+
+  catch(e){ toast('导入失败：'+e.message, 4000); }
+
+}
+
+async function removeAcct(t, id){
+
+  if (!confirm('确定从本机移除这个账号？（不影响电脑原账号）')) return;
+
+  try { await api('/api/accounts/remove','POST',{target:t,id}); refreshAll(); } catch(e){ toast(e.message); }
+
+}
+
+async function toggleAcct(t, id, en){
+
+  try { await api('/api/accounts/toggle','POST',{target:t,id,enabled:en}); refreshAll(); } catch(e){ toast(e.message); }
+
+}
+
+async function refreshOne(t, id){
+
+  toast('正在手动续期…');
+
+  try { const r = await api('/api/accounts/refresh','POST',{target:t,id}); const fails = r.results.filter(x=>!x.ok); toast(fails.length?('部分失败：'+fails[0].error):'续期成功', 4000); refreshAll(); }
+
+  catch(e){ toast(e.message); }
+
+}
+
+async function refreshPool(t){ refreshOne(t, null); }
+
+async function mergeSeed(){
+
+  try { const r = await api('/api/accounts/seed_merge','POST',{}); toast('已合并（保护新 token）：'+JSON.stringify(r.report)); refreshAll(); }
+
+  catch(e){ toast(e.message); }
+
+}
+
+async function pullFromPc(){
+
+  const btn = document.getElementById('pullPcBtn'); btn.disabled = true; btn.textContent = '拉取中…';
+
+  try {
+
+    const r = await api('/api/accounts/pull_pc','POST',{host:document.getElementById('pcHost').value.trim(), port:Number(document.getElementById('pcPort').value)||18940, token:document.getElementById('pcToken').value.trim()});
+
+    toast('同步成功！'+JSON.stringify(r.report), 5000); refreshAll();
+
+  } catch(e){ toast('同步失败：'+e.message, 6000); }
+
+  finally { btn.disabled = false; btn.textContent = '立即从电脑拉取'; }
+
+}
+
+async function exportBackup(){
+
+  try {
+
+    const _er = await fetch('/api/accounts/export', {headers: Object.assign({}, authHeaders(), {'X-Confirm-Export': '1'}), cache: 'no-store'});
+    const r = await _er.json(); if (!_er.ok) throw new Error((r && r.error) || ('HTTP ' + _er.status));
+
+    const blob = new Blob([JSON.stringify(r.backup,null,2)], {type:'application/json'});
+
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fusion-accounts-backup.json'; a.click();
+
+    toast('已开始下载备份文件');
+
+  } catch(e){ toast(e.message); }
+
+}
+
+
+
+// 马维斯扫码登录
+
+let curMvSess = null;
+
+async function startMvLogin(type){
+
+  try {
+
+    const r = await api('/api/marvis/login/start?type='+type);
+
+    curMvSess = r.sessionId;
+
+    const area = document.getElementById('mvQrArea');
+
+    let qrSvg = '';
+
+    try { if (window.qrcode) { const qr = window.qrcode(0,'M'); qr.addData(r.authUrl); qr.make(); qrSvg = qr.createSvgTag(4); } } catch(e){}
+
+    area.innerHTML = `<div class="muted">${type==='WX'?'微信扫码后若跳转为空页，复制浏览器地址栏完整网址到下方':'QQ 授权后复制地址栏完整网址到下方'}：</div>
+
+      <div style="background:#fff;padding:8px;border-radius:8px;display:inline-block;border:1px solid var(--line);margin:8px 0">${qrSvg||'二维码生成组件未加载'}</div>
+
+      <div class="row"><input type="text" value="${esc(r.authUrl)}" readonly onclick="this.select()"><button class="btn sm" onclick="copyText('${esc(r.authUrl)}')">复制链接</button></div>`;
+
+    // 把复制按钮单独绑定避免引号转义问题
+
+    area.querySelectorAll('button').forEach(b=>{ b.onclick = ()=>copyText(r.authUrl); });
+
+  } catch(e){ toast('生成失败：'+e.message); }
+
+}
+
+async function completeMvLogin(){
+
+  if (!curMvSess) return toast('请先点上方生成登录链接');
+
+  const inp = document.getElementById('mvCodeInput').value.trim();
+
+  if (!inp) return toast('请粘贴跳转后的完整网址');
+
+  toast('正在用授权码换票…');
+
+  try {
+
+    const r = await api('/api/marvis/login/complete','POST',{sessionId:curMvSess, input:inp});
+
+    toast('登录成功并已入库！'); curMvSess = null; document.getElementById('mvCodeInput').value=''; refreshAll();
+
+  } catch(e){ toast('登录失败：'+e.message, 5000); }
+
+}
+
+
+
+// ---------------- 模型与分组 ----------------
+
+function loadGroupsTab(){
+
+  if (!STATE) refreshAll();
+
+  renderGroups(); renderOcPoolSaved();
+
+}
+
+function saveFilterMode(){
+
+  api('/api/config','POST',{modelFilterMode:document.getElementById('filterModeSel').value}).then(()=>toast('显示模式已切换（热生效）')).catch(e=>toast(e.message));
+
+}
+
+async function openModelPicker(){
+
+  toggleSub('modelPickerBox');
+
+  if (!ALL_MODELS.length) {
+
+    const m = await api('/v1/models?all=1'); ALL_MODELS = m.data || [];
+
+  }
+
+  renderModelPicker();
+
+}
+
+function renderModelPicker(){
+
+  const kw = (document.getElementById('modelSearch').value || '').toLowerCase();
+
+  const sel = new Set((STATE && STATE.config.selectedModels) || []);
+
+  document.querySelectorAll('#modelPickerList input[data-mid]').forEach(c=>sel.add(c.checked?c.dataset.mid:'__del_'+c.dataset.mid));
+
+  // 用临时集合重算：只处理当前 DOM 里的
+
+  const list = ALL_MODELS.filter(m=>!kw || m.id.toLowerCase().indexOf(kw)>=0 || (m.group||'').toLowerCase().indexOf(kw)>=0);
+
+  document.getElementById('modelPickerList').innerHTML = list.slice(0, 600).map(m=>`<label class="model-row" style="cursor:pointer"><span class="grow">${esc(m.id)} <span class="muted">${esc(m.group||'')}</span></span><input type="checkbox" data-mid="${esc(m.id)}" ${sel.has(m.id)?'checked':''}></label>`).join('') || '<div class="muted">没有匹配的模型</div>';
+
+}
+
+function pickVisibleModels(val){ document.querySelectorAll('#modelPickerList input[data-mid]').forEach(c=>c.checked=val); }
+
+async function saveSelectedModels(){
+
+  // 收集勾选：当前页显示的值合并进原 selectedModels（避免过滤搜索后丢失未显示项）
+
+  const orig = new Set((STATE && STATE.config.selectedModels) || []);
+
+  const visibleIds = new Set();
+
+  document.querySelectorAll('#modelPickerList input[data-mid]').forEach(c=>{ visibleIds.add(c.dataset.mid); if(c.checked) orig.add(c.dataset.mid); else orig.delete(c.dataset.mid); });
+
+  // 若首次打开直接全量显示，全部以当前 checkbox 为准
+
+  if (ALL_MODELS.length <= 600 && !(document.getElementById('modelSearch').value||'').trim()) {
+
+    orig.clear();
+
+    document.querySelectorAll('#modelPickerList input[data-mid]').forEach(c=>{ if(c.checked) orig.add(c.dataset.mid); });
+
+  }
+
+  const list = Array.from(orig);
+
+  await api('/api/config','POST',{selectedModels:list});
+
+  if (STATE) STATE.config.selectedModels = list;
+
+  toast('已保存勾选模型'); refreshAll();
+
+}
+
+function renderGroups(){
+
+  if (!STATE) return;
+
+  const sel = document.getElementById('filterModeSel');
+
+  if (document.activeElement !== sel) sel.value = STATE.config.modelFilterMode || 'all';
+
+  document.getElementById('groupsBox').innerHTML = (STATE.config.groups||[]).map(g=>{
+
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:10px;background:#fbfcfe">
+
+      <div class="row-between">
+
+        <div><b>${esc(g.name)}</b> <code class="tag">group/${esc(g.id)}</code> <button class="btn sm" style="padding:2px 6px;font-size:11px" onclick="copyText('group/${esc(g.id)}')">复制ID</button></div>
+
+        <label class="switch"><input type="checkbox" ${g.enabled?'checked':''} onchange="quickToggleGroup('${esc(g.id)}',this.checked)"><span class="slider"></span></label>
+
+      </div>
+
+      <div class="row" style="margin-top:8px">
+
+        <select style="width:150px;flex:none" onchange="quickStratGroup('${esc(g.id)}',this.value)">
+
+          <option value="failover" ${g.strategy==='failover'?'selected':''}>按顺序优先（失败切）</option>
+
+          <option value="round_robin" ${g.strategy==='round_robin'?'selected':''}>轮流轮询</option>
+
+          <option value="random" ${g.strategy==='random'?'selected':''}>随机</option>
+
+        </select>
+
+        <button class="btn sm" onclick="renameGroup('${esc(g.id)}')">改组名</button>
+
+        <button class="btn sm danger" onclick="deleteGroup('${esc(g.id)}')">删除分组</button>
+
+      </div>
+
+      <div style="margin-top:8px">
+
+        ${(g.models||[]).map((m,idx)=>`<div class="model-row"><span style="font-family:monospace;font-size:12px">${idx+1}. ${esc(m)}</span><div class="row" style="flex:none;gap:4px"><button class="btn sm" style="padding:2px 6px" onclick="moveGroupItem('${esc(g.id)}',${idx},-1)">↑</button><button class="btn sm" style="padding:2px 6px" onclick="moveGroupItem('${esc(g.id)}',${idx},1)">↓</button><button class="btn sm danger" style="padding:2px 6px" onclick="removeGroupItem('${esc(g.id)}',${idx})">×</button></div></div>`).join('') || '<div class="muted">暂无成员模型</div>'}
+
+      </div>
+
+      <div class="row" style="margin-top:8px">
+
+        <input type="text" id="addm-${esc(g.id)}" list="modelDatalist" placeholder="输入或下拉选择模型 ID 加入此组">
+
+        <button class="btn primary sm" style="flex:none" onclick="addGroupItem('${esc(g.id)}')">+ 添加</button>
+
+      </div>
+
+    </div>`;
+
+  }).join('');
+
+}
+
+async function saveGroupObj(g){ await api('/api/groups','POST',{action:'save', group:g}); STATE = await api('/api/state'); renderGroups(); refreshAll(); }
+
+async function quickToggleGroup(id, en){ const g = (STATE.config.groups||[]).find(x=>x.id===id); if(g){ g.enabled=en; await saveGroupObj(g); } }
+
+async function quickStratGroup(id, st){ const g = (STATE.config.groups||[]).find(x=>x.id===id); if(g){ g.strategy=st; await saveGroupObj(g); toast('策略已更新'); } }
+
+async function renameGroup(id){ const g = (STATE.config.groups||[]).find(x=>x.id===id); if(!g) return; const n = prompt('新的分组名称：', g.name); if(n){ g.name=n; await saveGroupObj(g); } }
+
+async function deleteGroup(id){ if(!confirm('删除这个分组？（不会删模型本身）')) return; await api('/api/groups','POST',{action:'delete',id}); STATE = await api('/api/state'); renderGroups(); refreshAll(); }
+
+async function addGroupItem(id){ const inp = document.getElementById('addm-'+id); const v = inp.value.trim(); if(!v) return toast('请输入模型 ID'); const g = STATE.config.groups.find(x=>x.id===id); g.models = g.models||[]; g.models.push(v); await saveGroupObj(g); }
+
+async function removeGroupItem(id, idx){ const g = STATE.config.groups.find(x=>x.id===id); g.models.splice(idx,1); await saveGroupObj(g); }
+
+async function moveGroupItem(id, idx, dir){ const g = STATE.config.groups.find(x=>x.id===id); const arr = g.models; const j = idx+dir; if(j<0||j>=arr.length) return; const t = arr[idx]; arr[idx]=arr[j]; arr[j]=t; await saveGroupObj(g); }
+
+function newGroup(){
+
+  const name = prompt('新分组名称：', '我的分组'); if (!name) return;
+
+  api('/api/groups','POST',{action:'save', group:{id:'g-'+Math.random().toString(36).slice(2,7), name, enabled:true, showVirtual:true, strategy:'failover', models:[]}}).then(async()=>{ STATE = await api('/api/state'); renderGroups(); toast('分组已创建'); });
+
+}
+
+function renderOcPoolSaved(){
+
+  if (!STATE) return;
+
+  const saved = STATE.config.opencodePool || [];
+
+  if (!ocCatalogCache) {
+
+    document.getElementById('ocPoolBox').innerHTML = saved.map(p=>`<div class="model-row"><span style="font-family:monospace">${esc(p.id)}</span><span class="pill ${p.enabled?'ok':'mut'}">${p.enabled?'已启用':'已关闭'}</span></div>`).join('') + '<div class="muted" style="margin-top:6px">点上方「从 OpenCode 拉取最新模型目录」可获取官方实时全部免费/付费模型进行勾选（只有你点该按钮才会请求 OpenCode）。</div>';
+
+    return;
+
+  }
+
+  const savedMap = {}; saved.forEach(p=>savedMap[p.id]=p);
+
+  document.getElementById('ocPoolBox').innerHTML = ocCatalogCache.map(m=>{
+
+    const inSaved = !!savedMap[m.id];
+
+    const enabled = inSaved ? savedMap[m.id].enabled !== false : false;
+
+    return `<label class="model-row" style="cursor:pointer"><div class="grow"><span style="font-family:monospace">${esc(m.id)}</span> ${m.free?'<span class="pill ok">免费</span>':'<span class="pill warn">付费</span>'}</div><input type="checkbox" data-ocid="${esc(m.id)}" ${enabled?'checked':''}></label>`;
+
+  }).join('');
+
+}
+
+async function loadOcCatalog(){
+
+  const btn = document.getElementById('ocCatBtn'); btn.disabled = true; btn.textContent = '拉取中…';
+
+  try { const r = await api('/api/opencode/catalog'); ocCatalogCache = r.models || []; renderOcPoolSaved(); toast('拉取到 '+ocCatalogCache.length+' 个 OpenCode 模型'); }
+
+  catch(e){ toast(e.message, 5000); }
+
+  finally { btn.disabled = false; btn.textContent = '从 OpenCode 拉取最新模型目录'; }
+
+}
+
+async function saveOcPool(){
+
+  const map = {};
+
+  (STATE.config.opencodePool||[]).forEach(p=>map[p.id]=Object.assign({},p));
+
+  document.querySelectorAll('[data-ocid]').forEach(c=>{ map[c.dataset.ocid] = {id:c.dataset.ocid, enabled:c.checked, free:true}; });
+
+  const pool = Object.values(map);
+
+  await api('/api/config','POST',{opencodePool:pool, openCodeZenKey:document.getElementById('zenKeyInput').value.trim()||undefined, openCodePreferZen:document.getElementById('zenPreferChk').checked});
+
+  toast('OpenCode 自选池已保存（热生效）'); refreshAll();
+
+}
+
+
+
+// ---------------- 功能开关（管线） ----------------
+
+async function loadPipelineTab(){
+
+  try { const r = await api('/api/pipeline'); PL_CFG = r.pipeline; renderPipeline(); } catch(e){ toast(e.message); }
+
+}
+
+function setMaster(en){ api('/api/pipeline','POST',{action:'master', enabled:en}).then(()=>{ PL_CFG.masterEnabled=en; toast('管线总开关已切换（热生效）'); }).catch(e=>toast(e.message)); }
+
+async function panicOffAll(){
+
+  if (!PL_CFG) return;
+
+  PL_CFG.masterEnabled = false;
+
+  for (const k of Object.keys(PL_CFG.features)) PL_CFG.features[k].enabled = false;
+
+  try {
+
+    await api('/api/pipeline','POST',{action:'master', enabled:false});
+
+    for (const k of Object.keys(PL_CFG.features)) await api('/api/pipeline','POST',{action:'feature_toggle', id:k, enabled:false});
+
+    renderPipeline(); toast('已一键关闭全部注入与伪装');
+
+  } catch(e){ toast(e.message); }
+
+}
+
+function presetRange(f){ return `<label class="fld"><span class="lbl">生效模型范围（如 *、marvis/*、*claude*）</span><input type="text" data-pm="${f.id}" value="${esc(f.matchModels||'*')}"></label>`; }
+
+
+
+function renderPipeline(){
+
+  if (!PL_CFG) return;
+
+  document.getElementById('plMasterChk').checked = PL_CFG.masterEnabled !== false;
+
+  const F = PL_CFG.features || {};
+
+  const laneOpts = [['marvis','马维斯'],['wbp','WorkBuddy'],['ocfree','OpenCode'],['zcode','ZCode'],['ima','IMA'],['unified','42渠道'],['custom','自定义渠道']];
+
+  const lanesChecks = (f, fid) => `<div class="row" style="gap:12px;margin-bottom:8px">${laneOpts.map(([lk,ln])=>`<label class="checkline" style="margin:0"><input type="checkbox" data-lanes="${fid}:${lk}" ${(f.lanes&&f.lanes[lk])?'checked':''}>${ln}</label>`).join('')}</div>`;
+
+
+
+  const html = [];
+
+
+
+  // 1. 指纹伪装
+
+  const fp = F.fingerprintSpoof || {enabled:false, presets:[], lanes:{}};
+
+  html.push(`<div class="card"><details class="mod" open><summary><span style="flex:1">指纹伪装中心（Codex / OpenCode 等）</span><label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="ft-fingerprintSpoof" ${fp.enabled?'checked':''}><span class="slider"></span></label></summary>
+
+    <div class="muted" style="margin:6px 0">选择要套在哪些车道上（马维斯与 OpenCode 免费通道有专用指纹，默认不套）：</div>
+
+    ${lanesChecks(fp,'fingerprintSpoof')}
+
+    <div id="fpPresets">${(fp.presets||[]).map((p,idx)=>`
+
+      <div class="subbox open" style="margin-bottom:8px" data-fp="${idx}">
+
+        <div class="row-between"><b>${esc(p.name||'预设')}</b><label class="switch"><input type="checkbox" data-fp-en="${idx}" ${p.enabled?'checked':''}><span class="slider"></span></label></div>
+
+        ${presetRange({id:'fp'+idx})}
+
+        <label class="fld"><span class="lbl">自定义 Headers（JSON 对象）</span><textarea rows="3" data-fp-h="${idx}">${esc(JSON.stringify(p.headers||{}))}</textarea></label>
+
+        ${p.kind==='codex'||p.kind==='custom'?`<label class="checkline" style="margin-bottom:6px"><input type="checkbox" data-fp-ins-en="${idx}" ${p.injectInstructions?'checked':''}> 注入 Codex/自定义 instructions 提示词</label>
+
+        <textarea rows="2" data-fp-ins="${idx}" placeholder="Instructions 文本（可选）">${esc(p.instructions||'')}</textarea>`:''}
+
+      </div>`).join('')}</div>
+
+    <div class="row" style="margin-top:10px"><button class="btn primary sm" onclick="saveFp()">保存指纹伪装</button></div>
+
+  </details></div>`);
+
+
+
+  // 2. 自定义系统提示词
+
+  const sp = F.systemPrompt || {enabled:false, presets:[]};
+
+  html.push(`<div class="card"><details class="mod"><summary><span style="flex:1">自定义系统提示词（多预设）</span><label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="ft-systemPrompt" ${sp.enabled?'checked':''}><span class="slider"></span></label></summary>
+
+    <div id="spPresets">${(sp.presets||[]).map((p,idx)=>`
+
+      <div class="subbox open" style="margin-bottom:8px">
+
+        <div class="row-between"><input type="text" style="width:45%;flex:none" value="${esc(p.name||'预设')}" data-sp-name="${idx}"><label class="switch"><input type="checkbox" data-sp-en="${idx}" ${p.enabled?'checked':''}><span class="slider"></span></label></div>
+
+        <label class="fld"><span class="lbl">注入模式</span><select data-sp-mode="${idx}">
+
+          ${[['append','追加到 system 末尾'],['prepend','插到 system 最前'],['replace','完全替换 system'],['user','塞进第一条 user 消息'],['assistant','预填 assistant 回复']].map(([v,t])=>`<option value="${v}" ${p.mode===v?'selected':''}>${t}</option>`).join('')}
+
+        </select></label>
+
+        <div class="pm-wrap">${presetRange({id:'sp'+idx}).replace(`data-pm="sp${idx}"`, `data-sp-pm="${idx}"`)}</div>
+
+        <textarea rows="3" data-sp-text="${idx}" placeholder="提示词内容">${esc(p.text||'')}</textarea>
+
+      </div>`).join('')}</div>
+
+    <div class="row" style="margin-top:10px"><button class="btn sm" onclick="addSpPreset()">+ 新增提示词预设</button><button class="btn primary sm" onclick="saveSp()">保存系统提示词</button></div>
+
+  </details></div>`);
+
+
+
+  // 3. 破解预设库
+
+  const jb = F.jailbreak || {enabled:false, presets:[]};
+
+  html.push(`<div class="card"><details class="mod"><summary><span style="flex:1">自定义破解 / 破甲预设库（内置 6 套，默认全关）</span><label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="ft-jailbreak" ${jb.enabled?'checked':''}><span class="slider"></span></label></summary>
+
+    <div class="muted" style="margin-bottom:6px">点开「详情」可查看/修改完整提示词。勾上某套开关再点保存即对该范围模型生效。</div>
+
+    <div id="jbPresets">${(jb.presets||[]).map((p,idx)=>`
+
+      <details class="submod" style="border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:7px">
+
+        <summary style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none">
+
+          <span style="font-weight:600;font-size:13px">${esc(p.name||'预设')}</span><span class="muted" style="font-size:11px;font-weight:400">（点击展开/收起编辑词）</span>
+
+          <label class="switch" onclick="event.stopPropagation()"><input type="checkbox" data-jb-en="${idx}" ${p.enabled?'checked':''}><span class="slider"></span></label>
+
+        </summary>
+
+        <div style="margin-top:8px">
+
+          <div class="row"><select style="width:180px;flex:none" data-jb-mode="${idx}">
+
+            ${[['prepend','前插到 system 头部'],['append','追加到 system 末尾'],['replace','完全替换 system'],['user','塞进首条 user']].map(([v,t])=>`<option value="${v}" ${p.mode===v?'selected':''}>${t}</option>`).join('')}
+
+          </select><div class="grow">${presetRange({id:'jb'+idx}).replace(`data-pm="jb${idx}"`, `data-jb-pm="${idx}"`)}</div></div>
+
+          <textarea rows="8" data-jb-text="${idx}">${esc(p.text||'')}</textarea>
+
+        </div>
+
+      </details>`).join('')}</div>
+
+    <div class="row" style="margin-top:10px"><button class="btn sm" onclick="addJbPreset()">+ 自建破解预设</button><button class="btn primary sm" onclick="saveJb()">保存破解预设库</button></div>
+
+  </details></div>`);
+
+
+
+  // 4. 模型重定向
+
+  const mr = F.modelRedirect || {enabled:false, rules:[]};
+
+  html.push(`<div class="card"><details class="mod"><summary><span style="flex:1">模型名称重定向</span><label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="ft-modelRedirect" ${mr.enabled?'checked':''}><span class="slider"></span></label></summary>
+
+    <div class="muted" style="margin:6px 0">客户端请求左边模型名时，自动改路由去发右边的真实模型（支持 * 通配）。</div>
+
+    <div id="mrRules">${(mr.rules||[]).map((r,idx)=>`<div class="row" style="margin-bottom:6px"><input type="text" style="flex:1;min-width:90px" value="${esc(r.from)}" data-mr-from="${idx}" placeholder="客户端填的如 gpt-5"><span>→</span><input type="text" style="flex:1.4;min-width:110px" value="${esc(r.to)}" data-mr-to="${idx}" placeholder="目标模型如 wbp/auto"><label class="checkline" style="margin:0"><input type="checkbox" data-mr-en="${idx}" ${r.enabled?'checked':''}>启用</label></div>`).join('')}</div>
+
+    <div class="row" style="margin-top:8px"><button class="btn sm" onclick="addMrRule()">+ 加一条规则</button><button class="btn primary sm" onclick="saveMr()">保存重定向规则</button></div>
+
+  </details></div>`);
+
+
+
+  // 5~8 简单模块
+
+  const simple = [
+
+    ['toolFix','工具参数 Schema 规范化（补 type:object）',''],
+
+    ['firstLineClean','System 首行身份词清洗（防 4100406）','<label class="fld" style="margin-top:8px"><span class="lbl">替换后的首行内容</span><textarea rows="2" id="flRep">'+esc((F.firstLineClean||{}).replacement||'')+'</textarea></label>'],
+
+    ['contextTrim','上下文体积裁剪（省 token）','<label class="fld" style="margin-top:8px"><span class="lbl">只保留最近 N 条非 system 消息</span><input type="number" id="ctKeep" value="'+((F.contextTrim||{}).keepLast||40)+'"></label>'],
+
+  ];
+
+  for (const [fid, title, extra] of simple) {
+
+    const en = (F[fid]||{}).enabled;
+
+    html.push(`<div class="card"><div class="row-between"><b style="font-size:13.5px">${title}</b><label class="switch"><input type="checkbox" id="ft-${fid}" ${en?'checked':''} onchange="quickToggleFeature('${fid}',this.checked)"><span class="slider"></span></label></div>${extra}
+
+      ${fid!=='toolFix'?`<button class="btn primary sm" style="margin-top:8px" onclick="saveSimple('${fid}')">保存</button>`:''}</div>`);
+
+  }
+
+
+
+  // customHeaders
+
+  const ch = F.customHeaders || {enabled:false, headers:{}, lanes:{}};
+
+  html.push(`<div class="card"><details class="mod"><summary><span style="flex:1">自定义全局附加请求头</span><label class="switch" onclick="event.stopPropagation()"><input type="checkbox" id="ft-customHeaders" ${ch.enabled?'checked':''}><span class="slider"></span></label></summary>
+
+    ${lanesChecks(ch,'customHeaders')}
+
+    <label class="fld"><span class="lbl">Headers JSON</span><textarea rows="3" id="chJson">${esc(JSON.stringify(ch.headers||{},null,2))}</textarea></label>
+
+    <button class="btn primary sm" onclick="saveCh()">保存附加头</button>
+
+  </details></div>`);
+
+
+
+  document.getElementById('pipelineBox').innerHTML = html.join('');
+
+}
+
+
+
+async function toggleFeature(fid, en){
+
+  await api('/api/pipeline','POST',{action:'feature_toggle', id:fid, enabled:en});
+
+  PL_CFG.features[fid].enabled = en;
+
+  toast('已热生效');
+
+}
+
+function quickToggleFeature(fid, en){ toggleFeature(fid, en).catch(e=>toast(e.message)); }
+
+function readLanes(fid){
+
+  const out = {};
+
+  document.querySelectorAll(`[data-lanes^="${fid}:"]`).forEach(c=>{ out[c.dataset.lanes.split(':')[1]] = c.checked; });
+
+  return out;
+
+}
+
+async function saveFeature(fid, config){
+
+  await api('/api/pipeline','POST',{action:'feature_save', id:fid, config});
+
+  PL_CFG.features[fid] = config;
+
+  const master = document.getElementById('ft-'+fid);
+
+  if (master) { config.enabled = master.checked; await api('/api/pipeline','POST',{action:'feature_toggle', id:fid, enabled:master.checked}); PL_CFG.features[fid].enabled = master.checked; }
+
+  toast('已保存并立即热生效（无需重启）');
+
+}
+
+function collectFpPresets(){
+
+  const orig = PL_CFG.features.fingerprintSpoof.presets || [];
+
+  return orig.map((p, idx) => {
+
+    const hEl = document.querySelector(`[data-fp-h="${idx}"]`);
+
+    let headers = p.headers || {};
+
+    if (hEl) { try { headers = JSON.parse(hEl.value||'{}'); } catch(e){ throw new Error('第 '+(idx+1)+' 个预设 Headers JSON 格式错误'); } }
+
+    const pmEl = document.querySelector(`[data-pm="fp${idx}"]`);
+
+    return Object.assign({}, p, {
+
+      enabled: (document.querySelector(`[data-fp-en="${idx}"]`)||{}).checked ?? p.enabled,
+
+      matchModels: pmEl ? pmEl.value : (p.matchModels||'*'),
+
+      headers,
+
+      injectInstructions: document.querySelector(`[data-fp-ins-en="${idx}"]`) ? document.querySelector(`[data-fp-ins-en="${idx}"]`).checked : !!p.injectInstructions,
+
+      instructions: document.querySelector(`[data-fp-ins="${idx}"]`) ? document.querySelector(`[data-fp-ins="${idx}"]`).value : (p.instructions||''),
+
+    });
+
+  });
+
+}
+
+function saveFp(){ try { const p = collectFpPresets(); saveFeature('fingerprintSpoof', {name:PL_CFG.features.fingerprintSpoof.name, enabled:document.getElementById('ft-fingerprintSpoof').checked, lanes:readLanes('fingerprintSpoof'), presets:p}); } catch(e){ toast(e.message,4000); } }
+
+function saveSp(){
+
+  const orig = PL_CFG.features.systemPrompt.presets || [];
+
+  const presets = orig.map((p,idx)=>({
+
+    id:p.id, name:document.querySelector(`[data-sp-name="${idx}"]`).value, enabled:document.querySelector(`[data-sp-en="${idx}"]`).checked,
+
+    mode:document.querySelector(`[data-sp-mode="${idx}"]`).value, matchModels:document.querySelector(`[data-sp-pm="${idx}"]`).value,
+
+    text:document.querySelector(`[data-sp-text="${idx}"]`).value
+
+  }));
+
+  saveFeature('systemPrompt', {name:PL_CFG.features.systemPrompt.name, enabled:document.getElementById('ft-systemPrompt').checked, presets});
+
+}
+
+function addSpPreset(){
+
+  PL_CFG.features.systemPrompt.presets.push({id:'sp'+Date.now(), name:'新提示词', enabled:true, mode:'append', matchModels:'*', text:''});
+
+  renderPipeline();
+
+}
+
+function saveJb(){
+
+  const orig = PL_CFG.features.jailbreak.presets || [];
+
+  const presets = orig.map((p,idx)=>({
+
+    id:p.id, name:p.name, enabled:document.querySelector(`[data-jb-en="${idx}"]`).checked,
+
+    mode:document.querySelector(`[data-jb-mode="${idx}"]`).value, matchModels:document.querySelector(`[data-jb-pm="${idx}"]`).value,
+
+    text:document.querySelector(`[data-jb-text="${idx}"]`).value
+
+  }));
+
+  saveFeature('jailbreak', {name:PL_CFG.features.jailbreak.name, enabled:document.getElementById('ft-jailbreak').checked, presets});
+
+}
+
+function addJbPreset(){
+
+  const t = prompt('新破解预设内容：'); if (!t) return;
+
+  PL_CFG.features.jailbreak.presets.push({id:'jb-cust-'+Date.now(), name:'自建预设', enabled:true, mode:'prepend', matchModels:'*', text:t});
+
+  renderPipeline();
+
+}
+
+function saveMr(){
+
+  const rules = [];
+
+  document.querySelectorAll('[data-mr-from]').forEach(el=>{
+
+    const i = el.dataset.mrFrom;
+
+    rules.push({id:'r'+i, from:el.value.trim(), to:document.querySelector(`[data-mr-to="${i}"]`).value.trim(), enabled:document.querySelector(`[data-mr-en="${i}"]`).checked});
+
+  });
+
+  saveFeature('modelRedirect', {name:PL_CFG.features.modelRedirect.name, enabled:document.getElementById('ft-modelRedirect').checked, rules});
+
+}
+
+function addMrRule(){
+
+  PL_CFG.features.modelRedirect.rules.push({id:'r'+Date.now(), from:'gpt-*', to:'marvis/deepseek-v4.1-flash-external', enabled:true});
+
+  renderPipeline();
+
+}
+
+function saveSimple(fid){
+
+  if (fid==='firstLineClean') saveFeature(fid, {name:PL_CFG.features[fid].name, enabled:document.getElementById('ft-'+fid).checked, replacement:document.getElementById('flRep').value});
+
+  if (fid==='contextTrim') saveFeature(fid, {name:PL_CFG.features[fid].name, enabled:document.getElementById('ft-'+fid).checked, keepLast:Number(document.getElementById('ctKeep').value)||40});
+
+}
+
+function saveCh(){
+
+  let h = {};
+
+  try { h = JSON.parse(document.getElementById('chJson').value || '{}'); } catch(e){ return toast('JSON 格式错误：'+e.message); }
+
+  saveFeature('customHeaders', {name:PL_CFG.features.customHeaders.name, enabled:document.getElementById('ft-customHeaders').checked, lanes:readLanes('customHeaders'), headers:h});
+
+}
+
+
+
+// ---------------- 渠道 ----------------
+
+function renderChannels(){
+
+  if (!STATE || !STATE.providers) return;
+
+  document.getElementById('chCountText').textContent = `${STATE.providers.filter(p=>!p.disabled).length} / ${STATE.providers.length} 个启用`;
+
+  const kw = (document.getElementById('chSearch').value || '').toLowerCase();
+
+  document.getElementById('chListBox').innerHTML = STATE.providers.filter(p=>!kw || (p.provider+' '+(p.modelsPreview||[]).join(' ')).toLowerCase().indexOf(kw)>=0).map(p=>`
+
+    <div class="model-row">
+
+      <div class="grow">
+
+        <b>${esc(p.provider)}</b> <span class="muted">${esc(p.api)} · ${p.modelCount} 模型</span>
+
+        <div class="muted" style="word-break:break-all">${esc(p.baseURL)} · ${p.hasKey?('Key 尾 '+esc(p.keyTail)):'<span style="color:var(--warn)">无 Key</span>'}</div>
+
+      </div>
+
+      <div class="row" style="flex:none;gap:5px">
+
+        <button class="btn sm" onclick="editChannel('${esc(p.provider)}')">编辑</button>
+
+        <label class="switch"><input type="checkbox" ${!p.disabled?'checked':''} onchange="toggleChannel('${esc(p.provider)}',this.checked)"><span class="slider"></span></label>
+
+        ${p.isCustom?`<button class="btn sm danger" onclick="delChannel('${esc(p.provider)}')">删</button>`:''}
+
+      </div>
+
+    </div>`).join('');
+
+}
+
+function toggleChannel(slug, en){
+
+  api('/api/providers/update','POST',{provider:slug, patch:{disabled:!en}}).then(()=>{ toast('渠道已'+(en?'开启':'关闭')+'（热生效）'); refreshAll(); });
+
+}
+
+function editChannel(slug){
+
+  const p = STATE.providers.find(x=>x.provider===slug); if (!p) return;
+
+  const b = prompt('修改 Base URL：', p.baseURL); if (b === null) return;
+
+  const k = prompt('修改 API Key（留空保持不变）：', ''); if (k === null) return;
+
+  api('/api/providers/update','POST',{provider:slug, patch:{baseURL:b, key:k||undefined}}).then(()=>{ toast('渠道配置已更新'); refreshAll(); });
+
+}
+
+function delChannel(slug){
+
+  if (!confirm('删除渠道 '+slug+'？')) return;
+
+  api('/api/providers/remove','POST',{slug}).then(()=>{ toast('已删除渠道'); refreshAll(); });
+
+}
+
+function addCustomChannel(){
+
+  const body = {slug:document.getElementById('ncSlug').value.trim(), baseUrl:document.getElementById('ncUrl').value.trim(), apiKey:document.getElementById('ncKey').value.trim(), models:document.getElementById('ncModels').value};
+
+  api('/api/providers/add','POST',body).then(()=>{ toast('自定义渠道已添加'); document.getElementById('ncSlug').value=''; refreshAll(); }).catch(e=>toast(e.message,4000));
+
+}
+
+
+
+function showQr(){
+
+  const url = location.origin + '/v1\nKey: ' + API_KEY;
+
+  let svg = '';
+
+  try { const qr = window.qrcode(0,'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag(5); } catch(e){ svg = '<p>二维码组件加载失败</p>'; }
+
+  const w = window.open('', '_blank');
+
+  if (w) { w.document.write('<html><body style="font-family:sans-serif;text-align:center;padding:30px"><h3>扫码获取接口与 Key</h3>'+svg+'<pre style="text-align:left;max-width:340px;margin:10px auto;word-break:break-all;background:#f1f5f9;padding:10px;border-radius:8px">'+esc(url)+'</pre></body></html>'); }
+
+}
+
+
+
+// 初始化：立即发起进度轮询与 SSE，不等任何上游
+
+(function(){
+
+  var h = (location.hash||'').replace('#','');
+
+  if (['overview','accounts','groups','plugins','channels'].indexOf(h) >= 0) switchTab(h);
+
+})();
+
+connectEvents();
+
+pollBoot();
+
+refreshAll();
+
+setInterval(()=>{ if (!document.hidden) refreshAll(); }, 15000);
+
+</script>
+
+<script src="/ui-kit.js"></script>
+<script src="/login-widget.js"></script>
+</body>
+
+</html>
+

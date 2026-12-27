@@ -1,0 +1,93 @@
+{
+  "models": {
+    "hy3": {
+      "type": 0,
+      "id": "official_0",
+      "name": "Hy3",
+      "is_new": false,
+      "is_default": false,
+      "think_type": 2,
+      "think_id": "official_2"
+    },
+    "hy4": {
+      "type": 1001,
+      "id": "official_1001",
+      "name": "Hy4",
+      "is_new": false,
+      "is_default": false,
+      "think_type": 1002,
+      "think_id": "official_1002"
+    },
+    "deepseek-v4-1-flash": {
+      "type": 3,
+      "id": "official_3",
+      "name": "DeepSeek-V4.1-Flash",
+      "is_new": false,
+      "is_default": true,
+      "think_type": 1,
+      "think_id": "official_1"
+    },
+    "glm-5-3-flash": {
+      "type": 3000,
+      "id": "official_3000",
+      "name": "GLM-5.3-Flash",
+      "is_new": false,
+      "is_default": false,
+      "think_type": 3001,
+      "think_id": "official_3001"
+    },
+    "hy4-1-flash": {
+      "type": 1003,
+      "id": "official_1003",
+      "name": "Hy4.1 flash",
+      "is_new": true,
+      "is_default": false,
+      "think_type": 1004,
+      "think_id": "official_1004"
+    },
+    "hy3-preview": {
+      "type": 0,
+      "id": "official_0",
+      "name": "Tencent Hy3 preview",
+      "think_type": 2,
+      "think_id": "official_2"
+    },
+    "hy3-think": {
+      "type": 2,
+      "id": "official_2",
+      "name": "Hy3 (Think)",
+      "is_think": true
+    },
+    "hy4-think": {
+      "type": 1002,
+      "id": "official_1002",
+      "name": "Hy4 (Think)",
+      "is_think": true
+    },
+    "deepseek-v4-1-flash-think": {
+      "type": 1,
+      "id": "official_1",
+      "name": "DeepSeek-V4.1-Flash (Think)",
+      "is_think": true
+    },
+    "glm-5-3-flash-think": {
+      "type": 3001,
+      "id": "official_3001",
+      "name": "GLM-5.3-Flash (Think)",
+      "is_think": true
+    },
+    "hy4-1-flash-think": {
+      "type": 1004,
+      "id": "official_1004",
+      "name": "Hy4.1 flash (Think)",
+      "is_think": true
+    },
+    "hy3-preview-think": {
+      "type": 2,
+      "id": "official_2",
+      "name": "Tencent Hy3 preview (Think)",
+      "is_think": true
+    }
+  },
+  "default_model": "deepseek-v4-1-flash"
+}
